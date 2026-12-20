@@ -53,6 +53,8 @@
     .btn-accent:hover { opacity: 0.9; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .btn-outline:hover { background: var(--bg); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { opacity: 0.9; }
 
     .btn-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
 
@@ -135,14 +137,44 @@
       </div>
     </section>
 
-    <!-- 2. โหมดครูผู้สอน -->
+    <!-- 2. โหมดล็อกอินครูผู้สอน (ป้องกันนักเรียนเข้าเล่น) -->
+    <section id="teacher-auth-view" class="hidden">
+      <div class="card" style="max-width: 440px; margin: 40px auto;">
+        <h2>เข้าสู่ระบบสำหรับครูผู้สอน</h2>
+        <p>กรุณายืนยันตัวตนด้วยชื่อผู้ใช้และรหัสผ่านเพื่อจัดการระบบ</p>
+        
+        <div id="auth-error-alert" class="alert alert-error hidden">
+          ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง
+        </div>
+
+        <form id="teacher-login-form" onsubmit="handleTeacherLogin(event)">
+          <div class="form-group">
+            <label for="teacher-user">ชื่อผู้ใช้ (Username)</label>
+            <input type="text" id="teacher-user" placeholder="admin" required autocomplete="username">
+          </div>
+          <div class="form-group">
+            <label for="teacher-pass">รหัสผ่าน (Password)</label>
+            <input type="password" id="teacher-pass" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+          <button type="submit" class="btn btn-primary">เข้าสู่ระบบครูผู้สอน</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. โหมดครูผู้สอน (เมื่อล็อกอินผ่านแล้ว) -->
     <section id="teacher-view" class="hidden">
+      <!-- ส่วนควบคุมและแถบล็อกเอาต์ -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <span style="font-weight: 600; color: var(--primary); font-size: 0.9375rem;">👤 สิทธิ์ผู้ดูแล: ครูผู้สอน (admin)</span>
+        <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8125rem;" onclick="logoutTeacher()">🚪 ออกจากระบบครู</button>
+      </div>
+
       <!-- ส่วนเตรียมข้อสอบและอัปโหลด Excel -->
       <div class="card">
         <h2>เตรียมและอัปโหลดข้อสอบสำเร็จรูป</h2>
         <p>ดาวน์โหลดแบบฟอร์ม Excel เพื่อนำไปกรอกข้อสอบ หรือเปิดแก้ไขผ่าน Google Sheets ได้โดยตรง</p>
 
-        <!-- แถบ 2 ปุ่มฟังก์ชันใหม่ -->
+        <!-- แถบ 2 ปุ่มฟังก์ชันเตรียมข้อสอบ -->
         <div class="btn-toolbar">
           <button type="button" class="btn btn-secondary" onclick="downloadExcelTemplate()">
             📥 ดาวน์โหลดแบบฟอร์ม Excel (.xlsx)
@@ -213,10 +245,21 @@
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec';
     const SCRIPT_STORAGE_KEY = 'pre_post_app_script_url';
     const SHEET_STORAGE_KEY = 'pre_post_app_sheet_url';
+    const AUTH_STORAGE_KEY = 'pre_post_app_teacher_auth';
+
+    // ข้อมูลเข้าสู่ระบบของครูผู้สอน
+    const TEACHER_AUTH = {
+      user: 'admin',
+      pass: 'admin'
+    };
 
     let currentQuestions = [];
     let currentStudent = null;
     let parsedExcelQuestions = [];
+
+    function isTeacherAuthenticated() {
+      return sessionStorage.getItem(AUTH_STORAGE_KEY) === 'true';
+    }
 
     function getScriptUrl() {
       return localStorage.getItem(SCRIPT_STORAGE_KEY) || DEFAULT_SCRIPT_URL;
@@ -229,13 +272,57 @@
     function switchRole(role) {
       document.getElementById('btn-student').classList.toggle('active', role === 'student');
       document.getElementById('btn-teacher').classList.toggle('active', role === 'teacher');
-      document.getElementById('student-view').classList.toggle('hidden', role !== 'student');
-      document.getElementById('teacher-view').classList.toggle('hidden', role !== 'teacher');
-      if (role === 'teacher') {
+
+      if (role === 'student') {
+        document.getElementById('student-view').classList.remove('hidden');
+        document.getElementById('teacher-auth-view').classList.add('hidden');
+        document.getElementById('teacher-view').classList.add('hidden');
+      } else if (role === 'teacher') {
+        document.getElementById('student-view').classList.add('hidden');
+        if (isTeacherAuthenticated()) {
+          document.getElementById('teacher-auth-view').classList.add('hidden');
+          document.getElementById('teacher-view').classList.remove('hidden');
+          const savedSheet = getSheetUrl();
+          if (savedSheet) document.getElementById('sheet-url').value = savedSheet;
+          loadSummaryReport();
+        } else {
+          document.getElementById('teacher-auth-view').classList.remove('hidden');
+          document.getElementById('teacher-view').classList.add('hidden');
+          document.getElementById('teacher-user').value = '';
+          document.getElementById('teacher-pass').value = '';
+          document.getElementById('auth-error-alert').classList.add('hidden');
+          setTimeout(() => document.getElementById('teacher-user').focus(), 100);
+        }
+      }
+    }
+
+    // จัดการล็อกอินของครูผู้สอน
+    function handleTeacherLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('teacher-user').value.trim();
+      const pass = document.getElementById('teacher-pass').value.trim();
+
+      if (user === TEACHER_AUTH.user && pass === TEACHER_AUTH.pass) {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, 'true');
+        document.getElementById('teacher-auth-view').classList.add('hidden');
+        document.getElementById('teacher-view').classList.remove('hidden');
         const savedSheet = getSheetUrl();
         if (savedSheet) document.getElementById('sheet-url').value = savedSheet;
         loadSummaryReport();
+      } else {
+        const errorEl = document.getElementById('auth-error-alert');
+        errorEl.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+        errorEl.classList.remove('hidden');
+        document.getElementById('teacher-pass').value = '';
+        document.getElementById('teacher-pass').focus();
       }
+    }
+
+    // ล็อกเอาต์ออกจากโหมดครู
+    function logoutTeacher() {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      alert('ออกจากระบบครูผู้สอนเรียบร้อยแล้ว');
+      switchRole('student');
     }
 
     function saveSettings() {
