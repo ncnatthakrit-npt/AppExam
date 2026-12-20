@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ระบบทดสอบก่อนเรียน-หลังเรียน (Pre-test / Post-test System)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #eaf0f8;
+      --accent: #0f766e;
+      --accent-light: #e6f5f3;
+      --danger: #b91c1c;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Noto Sans Thai", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; }
+    .nav-container { max-width: 1024px; margin: 0 auto; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-weight: 700; font-size: 1.125rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .role-switcher { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+    .role-btn { border: none; background: transparent; padding: 6px 12px; font-size: 0.875rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-weight: 500; color: var(--muted); }
+    .role-btn.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: var(--shadow); }
+
+    main { max-width: 1024px; margin: 0 auto; padding: 24px 16px 48px; }
+    .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+    .card h2 { font-size: 1.25rem; margin-bottom: 8px; color: var(--primary); }
+    .card p { font-size: 0.875rem; color: var(--muted); margin-bottom: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
+    input, select { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9375rem; }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 0.9375rem; border: none; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: var(--primary-light); color: var(--primary); }
+    .btn-accent { background: var(--accent); color: #fff; }
+
+    /* Question & Choice UI */
+    .question-box { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .question-title { font-weight: 600; font-size: 1rem; margin-bottom: 12px; }
+    .choice-item { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: 0.15s; }
+    .choice-item:hover { background: var(--primary-light); }
+    .choice-item input[type="radio"] { width: 18px; height: 18px; accent-color: var(--primary); }
+
+    /* Tables */
+    .table-responsive { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--bg); font-weight: 600; }
+    .diff-pos { color: var(--accent); font-weight: 700; }
+    .diff-neg { color: var(--danger); font-weight: 700; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <div class="brand">
+        <span>📝</span> ระบบข้อสอบ Pre / Post Test
+      </div>
+      <div class="role-switcher">
+        <button class="role-btn active" id="btn-student" onclick="switchRole('student')">นักเรียน</button>
+        <button class="role-btn" id="btn-teacher" onclick="switchRole('teacher')">ครูผู้สอน</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- โหมดนักเรียน: ทำข้อสอบ -->
+    <section id="student-view">
+      <div class="card" id="student-login-card">
+        <h2>เข้าสู่ระบบทำข้อสอบ</h2>
+        <p>กรอกรหัสนักเรียนและเลือกประเภทการสอบเพื่อเริ่มต้น</p>
+
+        <div class="form-group">
+          <label for="std-id">รหัสนักเรียน</label>
+          <input type="text" id="std-id" placeholder="เช่น 6620104001" required>
+        </div>
+        <div class="form-group">
+          <label for="exam-type">ประเภทข้อสอบ</label>
+          <select id="exam-type">
+            <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
+            <option value="Post-test">แบบทดสอบหลังเรียน (Post-test)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="startExam()">เข้าสู่แบบทดสอบ</button>
+      </div>
+
+      <div class="card hidden" id="student-exam-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h2 id="active-exam-title">แบบทดสอบ</h2>
+          <span id="active-std-badge" style="font-size: 0.875rem; color: var(--muted);"></span>
+        </div>
+        <div id="questions-wrapper"></div>
+        <button class="btn btn-primary" style="margin-top: 20px;" onclick="submitExam()">ส่งคำตอบและบันทึกคะแนน</button>
+      </div>
+
+      <div class="card hidden" id="student-result-card" style="text-align: center;">
+        <h2 style="color: var(--accent);">บันทึกคะแนนสำเร็จ!</h2>
+        <p>ระบบได้ส่งผลคะแนนเข้าสู่ฐานข้อมูลเรียบร้อยแล้ว</p>
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 16px 0;" id="score-text">0 / 0</div>
+        <p id="percentage-text" style="font-weight: 600; color: var(--accent);"></p>
+        <button class="btn btn-secondary" style="margin-top: 16px;" onclick="resetStudentView()">ทำข้อสอบใหม่ / นักเรียนคนถัดไป</button>
+      </div>
+    </section>
+
+    <!-- โหมดครู: อัปโหลดและดูผลสรุป -->
+    <section id="teacher-view" class="hidden">
+      <!-- การตั้งค่า Endpoint -->
+      <div class="card">
+        <h2>ตั้งค่าการเชื่อมต่อฐานข้อมูล Google Sheets</h2>
+        <p>ระบบได้ฝัง URL เว็บแอป Google Apps Script ของคุณไว้เป็นค่าเริ่มต้นเรียบร้อยแล้ว</p>
+        <div class="form-group">
+          <label for="script-url">Web App URL (Google Apps Script)</label>
+          <input type="url" id="script-url" value="https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec">
+        </div>
+        <button class="btn btn-secondary" onclick="saveScriptUrl()">บันทึกการเชื่อมต่อใหม่</button>
+      </div>
+
+      <!-- สรุปผลคะแนนเปรียบเทียบ Pre/Post -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div>
+            <h2>สรุปผลเปรียบเทียบคะแนน ก่อนเรียน - หลังเรียน</h2>
+            <p>ติดตามพัฒนาการของนักเรียนรายบุคคล</p>
+          </div>
+          <button class="btn btn-accent" onclick="loadSummaryReport()">🔄 โหลดรายงานล่าสุด</button>
+        </div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>รหัสนักเรียน</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>ก่อนเรียน (Pre)</th>
+                <th>หลังเรียน (Post)</th>
+                <th>คะแนนเต็ม</th>
+                <th>พัฒนาการ (+/-)</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody">
+              <tr><td colspan="6" style="text-align: center; color: var(--muted);">กดปุ่ม "โหลดรายงานล่าสุด" เพื่อดึงข้อมูล</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec';
+    const SCRIPT_STORAGE_KEY = 'pre_post_app_script_url';
+    let currentQuestions = [];
+    let currentStudent = null;
+
+    function getScriptUrl() {
+      return localStorage.getItem(SCRIPT_STORAGE_KEY) || DEFAULT_SCRIPT_URL;
+    }
+
+    function switchRole(role) {
+      document.getElementById('btn-student').classList.toggle('active', role === 'student');
+      document.getElementById('btn-teacher').classList.toggle('active', role === 'teacher');
+      document.getElementById('student-view').classList.toggle('hidden', role !== 'student');
+      document.getElementById('teacher-view').classList.toggle('hidden', role !== 'teacher');
+    }
+
+    function saveScriptUrl() {
+      const url = document.getElementById('script-url').value.trim();
+      if (!url) return alert('กรุณากรอก URL');
+      localStorage.setItem(SCRIPT_STORAGE_KEY, url);
+      alert('บันทึก URL เรียบร้อย');
+    }
+
+    // โหลด URL ที่เคยบันทึกไว้
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('script-url').value = getScriptUrl();
+    });
+
+    async function startExam() {
+      const url = getScriptUrl();
+      if (!url) return alert('ยังไม่ได้ตั้งค่า Web App URL สำหรับเชื่อมต่อ Google Sheets');
+
+      const stdId = document.getElementById('std-id').value.trim();
+      const examType = document.getElementById('exam-type').value;
+      if (!stdId) return alert('กรุณากรอกรหัสนักเรียน');
+
+      // ดึงข้อสอบจากชีต
+      try {
+        const res = await fetch(`${url}?action=getExams`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data.length > 0) {
+          currentQuestions = json.data;
+          currentStudent = { id: stdId, examType: examType };
+          renderExamUI();
+        } else {
+          alert('ไม่พบข้อสอบในระบบ กรุณาตรวจสอบแท็บ Exams ใน Google Sheets');
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการโหลดข้อสอบ: ' + err.message);
+      }
+    }
+
+    function renderExamUI() {
+      document.getElementById('student-login-card').classList.add('hidden');
+      document.getElementById('student-exam-card').classList.remove('hidden');
+      document.getElementById('active-exam-title').textContent = currentStudent.examType;
+      document.getElementById('active-std-badge').textContent = `รหัส: ${currentStudent.id}`;
+
+      const wrapper = document.getElementById('questions-wrapper');
+      const choicePrefix = ['ก', 'ข', 'ค', 'ง'];
+      wrapper.innerHTML = currentQuestions.map((q, idx) => `
+        <div class="question-box" data-qid="${q.num}">
+          <div class="question-title">${idx + 1}. ${q.question}</div>
+          ${q.choices.map((c, cIdx) => `
+            <label class="choice-item">
+              <input type="radio" name="q_${q.num}" value="${choicePrefix[cIdx]}">
+              <span>${choicePrefix[cIdx]}. ${c}</span>
+            </label>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    async function submitExam() {
+      const answers = {};
+      let unanswered = 0;
+
+      currentQuestions.forEach(q => {
+        const checked = document.querySelector(`input[name="q_${q.num}"]:checked`);
+        if (checked) {
+          answers[q.num] = checked.value;
+        } else {
+          unanswered++;
+        }
+      });
+
+      if (unanswered > 0) {
+        if (!confirm(`ยังมีข้อสอบที่ยังไม่ได้ตอบอีก ${unanswered} ข้อ ยืนยันที่จะส่งหรือไม่?`)) return;
+      }
+
+      // ตรวจคะแนน
+      let score = 0;
+      currentQuestions.forEach(q => {
+        if (answers[q.num] && answers[q.num].toUpperCase() === q.answer.toUpperCase()) {
+          score++;
+        }
+      });
+
+      const total = currentQuestions.length;
+      const percentage = ((score / total) * 100).toFixed(1);
+
+      // ส่งคะแนนเข้า Google Sheets
+      const url = getScriptUrl();
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'submitScore',
+            studentId: currentStudent.id,
+            studentName: currentStudent.id,
+            examType: currentStudent.examType,
+            score: score,
+            total: total,
+            percentage: percentage
+          })
+        });
+
+        // แสดงผลลัพธ์
+        document.getElementById('student-exam-card').classList.add('hidden');
+        document.getElementById('student-result-card').classList.remove('hidden');
+        document.getElementById('score-text').textContent = `${score} / ${total}`;
+        document.getElementById('percentage-text').textContent = `คิดเป็นร้อยละ ${percentage}%`;
+      } catch (err) {
+        alert('ส่งคะแนนไม่สำเร็จ: ' + err.message);
+      }
+    }
+
+    function resetStudentView() {
+      document.getElementById('student-result-card').classList.add('hidden');
+      document.getElementById('student-login-card').classList.remove('hidden');
+      document.getElementById('std-id').value = '';
+    }
+
+    async function loadSummaryReport() {
+      const url = getScriptUrl();
+      if (!url) return alert('กรุณาระบุ Web App URL');
+      const tbody = document.getElementById('summary-tbody');
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">กำลังโหลดข้อมูล...</td></tr>';
+
+      try {
+        const res = await fetch(`${url}?action=getSummary`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data.length > 0) {
+          tbody.innerHTML = json.data.map(item => `
+            <tr>
+              <td>${item.id}</td>
+              <td>${item.name}</td>
+              <td>${item.pre}</td>
+              <td>${item.post}</td>
+              <td>${item.total}</td>
+              <td class="${typeof item.diff === 'number' ? (item.diff >= 0 ? 'diff-pos' : 'diff-neg') : ''}">
+                ${typeof item.diff === 'number' ? (item.diff > 0 ? '+' + item.diff : item.diff) : '-'}
+              </td>
+            </tr>
+          `).join('');
+        } else {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">ยังไม่มีข้อมูลผลสอบ</td></tr>';
+        }
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: red;">โหลดข้อมูลไม่สำเร็จ: ${err.message}</td></tr>`;
+      }
+    }
+  </script>
+</body>
+</html>
