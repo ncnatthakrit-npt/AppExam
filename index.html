@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ระบบทดสอบก่อนเรียน-หลังเรียน (Pre-test / Post-test System)</title>
+  <title>ระบบทดสอบก่อนเรียน-หลังเรียน (Excel Exam System)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- SheetJS สำหรับอ่านและสร้างไฟล์ Excel ในเบราว์เซอร์ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
     :root {
       --primary: #1e3a5f;
@@ -14,6 +16,7 @@
       --accent: #0f766e;
       --accent-light: #e6f5f3;
       --danger: #b91c1c;
+      --danger-light: #fef2f2;
       --bg: #f8fafc;
       --surface: #ffffff;
       --border: #e2e8f0;
@@ -28,7 +31,7 @@
     .nav-container { max-width: 1024px; margin: 0 auto; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
     .brand { font-weight: 700; font-size: 1.125rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
     .role-switcher { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
-    .role-btn { border: none; background: transparent; padding: 6px 12px; font-size: 0.875rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-weight: 500; color: var(--muted); }
+    .role-btn { border: none; background: transparent; padding: 6px 14px; font-size: 0.875rem; border-radius: 6px; cursor: pointer; font-family: inherit; font-weight: 500; color: var(--muted); }
     .role-btn.active { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: var(--shadow); }
 
     main { max-width: 1024px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -41,26 +44,40 @@
     input, select { width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); font-family: inherit; font-size: 0.9375rem; }
     input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
 
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 0.9375rem; border: none; cursor: pointer; transition: 0.2s; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 0.9375rem; border: none; cursor: pointer; transition: 0.2s; text-decoration: none; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; }
     .btn-primary:hover { opacity: 0.9; }
     .btn-secondary { background: var(--primary-light); color: var(--primary); }
+    .btn-secondary:hover { background: #dce7f5; }
     .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { opacity: 0.9; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { background: var(--bg); }
 
-    /* Question & Choice UI */
+    .btn-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+
+    /* Upload Box */
+    .dropzone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px 16px; text-align: center; background: var(--bg); cursor: pointer; transition: 0.2s; }
+    .dropzone:hover { border-color: var(--primary); background: var(--primary-light); }
+
+    /* Questions */
     .question-box { margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
     .question-title { font-weight: 600; font-size: 1rem; margin-bottom: 12px; }
     .choice-item { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; cursor: pointer; transition: 0.15s; }
     .choice-item:hover { background: var(--primary-light); }
     .choice-item input[type="radio"] { width: 18px; height: 18px; accent-color: var(--primary); }
 
-    /* Tables */
+    /* Table */
     .table-responsive { overflow-x: auto; margin-top: 16px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
     th { background: var(--bg); font-weight: 600; }
     .diff-pos { color: var(--accent); font-weight: 700; }
     .diff-neg { color: var(--danger); font-weight: 700; }
+
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.875rem; }
+    .alert-success { background: var(--accent-light); color: var(--accent); }
+    .alert-error { background: var(--danger-light); color: var(--danger); }
 
     .hidden { display: none !important; }
   </style>
@@ -70,82 +87,98 @@
   <header>
     <div class="nav-container">
       <div class="brand">
-        <span>📝</span> ระบบข้อสอบ Pre / Post Test
+        <span>📝</span> ระบบข้อสอบออนไลน์ (Pre / Post Test)
       </div>
       <div class="role-switcher">
-        <button class="role-btn active" id="btn-student" onclick="switchRole('student')">นักเรียน</button>
-        <button class="role-btn" id="btn-teacher" onclick="switchRole('teacher')">ครูผู้สอน</button>
+        <button class="role-btn active" id="btn-student" onclick="switchRole('student')">นักเรียนทำข้อสอบ</button>
+        <button class="role-btn" id="btn-teacher" onclick="switchRole('teacher')">ครูผู้สอน / อัปโหลด</button>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- โหมดนักเรียน: ทำข้อสอบ -->
+    <!-- 1. โหมดนักเรียน -->
     <section id="student-view">
       <div class="card" id="student-login-card">
         <h2>เข้าสู่ระบบทำข้อสอบ</h2>
-        <p>กรอกรหัสนักเรียนและเลือกประเภทการสอบเพื่อเริ่มต้น</p>
+        <p>กรอกรหัสนักศึกษาและเลือกประเภทแบบทดสอบเพื่อเริ่มต้น</p>
 
         <div class="form-group">
-          <label for="std-id">รหัสนักเรียน</label>
+          <label for="std-id">รหัสนักศึกษา / รหัสนักเรียน</label>
           <input type="text" id="std-id" placeholder="เช่น 6620104001" required>
         </div>
         <div class="form-group">
-          <label for="exam-type">ประเภทข้อสอบ</label>
+          <label for="exam-type">ประเภทแบบทดสอบ</label>
           <select id="exam-type">
             <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
             <option value="Post-test">แบบทดสอบหลังเรียน (Post-test)</option>
           </select>
         </div>
-        <button class="btn btn-primary" onclick="startExam()">เข้าสู่แบบทดสอบ</button>
+        <button class="btn btn-primary" onclick="startExam()">เริ่มทำข้อสอบ</button>
       </div>
 
       <div class="card hidden" id="student-exam-card">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
           <h2 id="active-exam-title">แบบทดสอบ</h2>
-          <span id="active-std-badge" style="font-size: 0.875rem; color: var(--muted);"></span>
+          <span id="active-std-badge" style="font-size: 0.875rem; color: var(--muted); font-weight: 600;"></span>
         </div>
         <div id="questions-wrapper"></div>
         <button class="btn btn-primary" style="margin-top: 20px;" onclick="submitExam()">ส่งคำตอบและบันทึกคะแนน</button>
       </div>
 
       <div class="card hidden" id="student-result-card" style="text-align: center;">
-        <h2 style="color: var(--accent);">บันทึกคะแนนสำเร็จ!</h2>
-        <p>ระบบได้ส่งผลคะแนนเข้าสู่ฐานข้อมูลเรียบร้อยแล้ว</p>
+        <h2 style="color: var(--accent);">ส่งข้อสอบและบันทึกผลสำเร็จ!</h2>
+        <p>คะแนนของคุณถูกบันทึกลงในระบบ Google Sheets เรียบร้อยแล้ว</p>
         <div style="font-size: 2.5rem; font-weight: 700; color: var(--primary); margin: 16px 0;" id="score-text">0 / 0</div>
-        <p id="percentage-text" style="font-weight: 600; color: var(--accent);"></p>
-        <button class="btn btn-secondary" style="margin-top: 16px;" onclick="resetStudentView()">ทำข้อสอบใหม่ / นักเรียนคนถัดไป</button>
+        <p id="percentage-text" style="font-weight: 600; color: var(--accent); margin-bottom: 20px;"></p>
+        <button class="btn btn-secondary" onclick="resetStudentView()">ทำข้อสอบใหม่ / นักศึกษาคนถัดไป</button>
       </div>
     </section>
 
-    <!-- โหมดครู: อัปโหลดและดูผลสรุป -->
+    <!-- 2. โหมดครูผู้สอน -->
     <section id="teacher-view" class="hidden">
-      <!-- การตั้งค่า Endpoint -->
+      <!-- ส่วนเตรียมข้อสอบและอัปโหลด Excel -->
       <div class="card">
-        <h2>ตั้งค่าการเชื่อมต่อฐานข้อมูล Google Sheets</h2>
-        <p>ระบบได้ฝัง URL เว็บแอป Google Apps Script ของคุณไว้เป็นค่าเริ่มต้นเรียบร้อยแล้ว</p>
-        <div class="form-group">
-          <label for="script-url">Web App URL (Google Apps Script)</label>
-          <input type="url" id="script-url" value="https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec">
+        <h2>เตรียมและอัปโหลดข้อสอบสำเร็จรูป</h2>
+        <p>ดาวน์โหลดแบบฟอร์ม Excel เพื่อนำไปกรอกข้อสอบ หรือเปิดแก้ไขผ่าน Google Sheets ได้โดยตรง</p>
+
+        <!-- แถบ 2 ปุ่มฟังก์ชันใหม่ -->
+        <div class="btn-toolbar">
+          <button type="button" class="btn btn-secondary" onclick="downloadExcelTemplate()">
+            📥 ดาวน์โหลดแบบฟอร์ม Excel (.xlsx)
+          </button>
+          <button type="button" class="btn btn-outline" onclick="openGoogleSheet()">
+            🔗 เปิดกรอกข้อสอบบน Google Sheets
+          </button>
         </div>
-        <button class="btn btn-secondary" onclick="saveScriptUrl()">บันทึกการเชื่อมต่อใหม่</button>
+
+        <div class="dropzone" onclick="document.getElementById('excel-file-input').click()">
+          <p style="font-size: 1.1rem; font-weight: 600; color: var(--primary); margin-bottom: 4px;">คลิกเพื่อเลือกไฟล์ข้อสอบ Excel หรือลากไฟล์มาวาง</p>
+          <p style="font-size: 0.8125rem; color: var(--muted);">รองรับไฟล์ .xlsx, .xls และ .csv</p>
+          <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="display: none;" onchange="handleExcelSelect(event)">
+        </div>
+
+        <div id="upload-preview" class="hidden" style="margin-top: 20px;">
+          <div id="upload-status" class="alert alert-success"></div>
+          <button class="btn btn-accent" id="btn-sync-to-sheet" onclick="uploadExamsToSheet()">ยืนยันอัปโหลดข้อสอบเข้าสู่ Google Sheets</button>
+        </div>
       </div>
 
-      <!-- สรุปผลคะแนนเปรียบเทียบ Pre/Post -->
+      <!-- รายงานสรุปคะแนน -->
       <div class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
             <h2>สรุปผลเปรียบเทียบคะแนน ก่อนเรียน - หลังเรียน</h2>
-            <p>ติดตามพัฒนาการของนักเรียนรายบุคคล</p>
+            <p>ติดตามพัฒนาการรายบุคคลจากการทำแบบทดสอบ</p>
           </div>
-          <button class="btn btn-accent" onclick="loadSummaryReport()">🔄 โหลดรายงานล่าสุด</button>
+          <button class="btn btn-secondary" onclick="loadSummaryReport()">🔄 รีเฟรชคะแนนล่าสุด</button>
         </div>
 
         <div class="table-responsive">
           <table>
             <thead>
               <tr>
-                <th>รหัสนักเรียน</th>
+                <th>รหัสนักศึกษา</th>
                 <th>ชื่อ-นามสกุล</th>
                 <th>ก่อนเรียน (Pre)</th>
                 <th>หลังเรียน (Post)</th>
@@ -154,10 +187,24 @@
               </tr>
             </thead>
             <tbody id="summary-tbody">
-              <tr><td colspan="6" style="text-align: center; color: var(--muted);">กดปุ่ม "โหลดรายงานล่าสุด" เพื่อดึงข้อมูล</td></tr>
+              <tr><td colspan="6" style="text-align: center; color: var(--muted);">กดปุ่มรีเฟรชเพื่อโหลดข้อมูลล่าสุด</td></tr>
             </tbody>
           </table>
         </div>
+      </div>
+
+      <!-- ตั้งค่า URL -->
+      <div class="card">
+        <h2>ตั้งค่า URL เว็บแอป Google Apps Script และลิงก์ชีต</h2>
+        <div class="form-group">
+          <label for="script-url">Web App URL</label>
+          <input type="url" id="script-url" value="https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec">
+        </div>
+        <div class="form-group">
+          <label for="sheet-url">ลิงก์ไฟล์ Google Sheets (สำหรับเปิดกรอกข้อสอบ)</label>
+          <input type="url" id="sheet-url" placeholder="https://docs.google.com/spreadsheets/d/.../edit">
+        </div>
+        <button class="btn btn-outline" onclick="saveSettings()">บันทึกการตั้งค่า</button>
       </div>
     </section>
   </main>
@@ -165,11 +212,18 @@
   <script>
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyLcr8YyoKTf9TguQ1JT-tgh6NY0HzTCyAeppFgIJL_Ou0zoNI960GT-G6DolpEe7gsAw/exec';
     const SCRIPT_STORAGE_KEY = 'pre_post_app_script_url';
+    const SHEET_STORAGE_KEY = 'pre_post_app_sheet_url';
+
     let currentQuestions = [];
     let currentStudent = null;
+    let parsedExcelQuestions = [];
 
     function getScriptUrl() {
       return localStorage.getItem(SCRIPT_STORAGE_KEY) || DEFAULT_SCRIPT_URL;
+    }
+
+    function getSheetUrl() {
+      return localStorage.getItem(SHEET_STORAGE_KEY) || '';
     }
 
     function switchRole(role) {
@@ -177,29 +231,163 @@
       document.getElementById('btn-teacher').classList.toggle('active', role === 'teacher');
       document.getElementById('student-view').classList.toggle('hidden', role !== 'student');
       document.getElementById('teacher-view').classList.toggle('hidden', role !== 'teacher');
+      if (role === 'teacher') {
+        const savedSheet = getSheetUrl();
+        if (savedSheet) document.getElementById('sheet-url').value = savedSheet;
+        loadSummaryReport();
+      }
     }
 
-    function saveScriptUrl() {
+    function saveSettings() {
       const url = document.getElementById('script-url').value.trim();
-      if (!url) return alert('กรุณากรอก URL');
+      const sheetUrl = document.getElementById('sheet-url').value.trim();
+      if (!url) return alert('กรุณาระบุ Web App URL');
       localStorage.setItem(SCRIPT_STORAGE_KEY, url);
-      alert('บันทึก URL เรียบร้อย');
+      if (sheetUrl) localStorage.setItem(SHEET_STORAGE_KEY, sheetUrl);
+      alert('บันทึกการตั้งค่าเรียบร้อยแล้ว');
     }
 
-    // โหลด URL ที่เคยบันทึกไว้
-    window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('script-url').value = getScriptUrl();
-    });
+    // --- 1. ฟังก์ชันสร้างและดาวน์โหลดแบบฟอร์ม Excel ---
+    function downloadExcelTemplate() {
+      try {
+        const templateData = [
+          ["Question", "Choice_A", "Choice_B", "Choice_C", "Choice_D", "Answer_Key"],
+          ["คอมพิวเตอร์ประกอบด้วยส่วนใดบ้าง?", "ฮาร์ดแวร์และซอฟต์แวร์", "จอภาพและแป้นพิมพ์", "หน่วยความจำเท่านั้น", "โปรแกรมประยุกต์", "ก"],
+          ["อุปกรณ์ใดเป็นหน่วยรับข้อมูล (Input)?", "จอภาพ", "แป้นพิมพ์", "เครื่องพิมพ์", "ลำโพง", "ข"]
+        ];
 
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(templateData);
+
+        // กำหนดความกว้างคอลัมน์ให้อ่านง่าย
+        ws['!cols'] = [
+          { wch: 40 },
+          { wch: 25 },
+          { wch: 25 },
+          { wch: 25 },
+          { wch: 25 },
+          { wch: 15 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, "แบบฟอร์มข้อสอบ");
+        XLSX.writeFile(wb, "แบบฟอร์มข้อสอบ_Pre_Post_Test.xlsx");
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการสร้างแบบฟอร์ม: ' + err.message);
+      }
+    }
+
+    // --- 2. ฟังก์ชันเปิด Google Sheet ---
+    function openGoogleSheet() {
+      const sheetUrl = getSheetUrl();
+      if (sheetUrl) {
+        window.open(sheetUrl, '_blank');
+      } else {
+        const inputUrl = prompt('กรุณาวางลิงก์ Google Sheets ของคุณ (เช่น https://docs.google.com/spreadsheets/d/.../edit):');
+        if (inputUrl && inputUrl.trim()) {
+          localStorage.setItem(SHEET_STORAGE_KEY, inputUrl.trim());
+          document.getElementById('sheet-url').value = inputUrl.trim();
+          window.open(inputUrl.trim(), '_blank');
+        }
+      }
+    }
+
+    // --- ส่วนอ่านไฟล์ Excel (สำหรับครู) ---
+    function handleExcelSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+          if (rows.length < 2) {
+            alert('ไฟล์ไม่มีข้อมูลข้อสอบ');
+            return;
+          }
+
+          parsedExcelQuestions = [];
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || !row[0]) continue;
+
+            const qText = String(row[0]).trim();
+            const choices = [
+              String(row[1] || '').trim(),
+              String(row[2] || '').trim(),
+              String(row[3] || '').trim(),
+              String(row[4] || '').trim()
+            ];
+            const ansRaw = String(row[5] || '').trim();
+            const normAns = normalizeAnswer(ansRaw);
+
+            parsedExcelQuestions.push({
+              question: qText,
+              choices: choices,
+              answer: normAns
+            });
+          }
+
+          if (parsedExcelQuestions.length === 0) {
+            alert('ไม่พบข้อสอบที่ถูกต้องในไฟล์');
+            return;
+          }
+
+          document.getElementById('upload-preview').classList.remove('hidden');
+          document.getElementById('upload-status').textContent = `อ่านไฟล์สำเร็จ: ตรวจพบข้อสอบจำนวน ${parsedExcelQuestions.length} ข้อ พร้อมเฉลย`;
+        } catch (err) {
+          alert('เกิดข้อผิดพลาดในการอ่านไฟล์ Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function normalizeAnswer(ans) {
+      const a = ans.toUpperCase();
+      if (['ก', 'A', '1'].includes(a)) return 'ก';
+      if (['ข', 'B', '2'].includes(a)) return 'ข';
+      if (['ค', 'C', '3'].includes(a)) return 'ค';
+      if (['ง', 'D', '4'].includes(a)) return 'ง';
+      return a;
+    }
+
+    async function uploadExamsToSheet() {
+      if (parsedExcelQuestions.length === 0) return alert('ไม่มีข้อมูลข้อสอบ');
+      const url = getScriptUrl();
+      const btn = document.getElementById('btn-sync-to-sheet');
+      btn.disabled = true;
+      btn.textContent = 'กำลังส่งข้อสอบไปยัง Google Sheets...';
+
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'syncExams',
+            exams: parsedExcelQuestions
+          })
+        });
+
+        alert(`อัปโหลดข้อสอบจำนวน ${parsedExcelQuestions.length} ข้อ เข้าสู่ Google Sheets เรียบร้อยแล้ว! นักเรียนสามารถเข้าทำข้อสอบได้ทันที`);
+        btn.textContent = 'อัปโหลดสำเร็จแล้ว';
+      } catch (err) {
+        alert('อัปโหลดไม่สำเร็จ: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'ยืนยันอัปโหลดข้อสอบเข้าสู่ Google Sheets';
+      }
+    }
+
+    // --- ส่วนนักเรียนทำข้อสอบ ---
     async function startExam() {
       const url = getScriptUrl();
-      if (!url) return alert('ยังไม่ได้ตั้งค่า Web App URL สำหรับเชื่อมต่อ Google Sheets');
-
       const stdId = document.getElementById('std-id').value.trim();
       const examType = document.getElementById('exam-type').value;
-      if (!stdId) return alert('กรุณากรอกรหัสนักเรียน');
+      if (!stdId) return alert('กรุณากรอกรหัสนักศึกษา');
 
-      // ดึงข้อสอบจากชีต
       try {
         const res = await fetch(`${url}?action=getExams`);
         const json = await res.json();
@@ -208,10 +396,10 @@
           currentStudent = { id: stdId, examType: examType };
           renderExamUI();
         } else {
-          alert('ไม่พบข้อสอบในระบบ กรุณาตรวจสอบแท็บ Exams ใน Google Sheets');
+          alert('ยังไม่มีข้อสอบในระบบ กรุณาแจ้งครูผู้สอนให้อัปโหลดข้อสอบเข้าระบบก่อน');
         }
       } catch (err) {
-        alert('เกิดข้อผิดพลาดในการโหลดข้อสอบ: ' + err.message);
+        alert('โหลดข้อสอบไม่สำเร็จ: ' + err.message);
       }
     }
 
@@ -219,21 +407,22 @@
       document.getElementById('student-login-card').classList.add('hidden');
       document.getElementById('student-exam-card').classList.remove('hidden');
       document.getElementById('active-exam-title').textContent = currentStudent.examType;
-      document.getElementById('active-std-badge').textContent = `รหัส: ${currentStudent.id}`;
+      document.getElementById('active-std-badge').textContent = `รหัสนักศึกษา: ${currentStudent.id}`;
 
       const wrapper = document.getElementById('questions-wrapper');
-      const choicePrefix = ['ก', 'ข', 'ค', 'ง'];
+      const choiceLabels = ['ก', 'ข', 'ค', 'ง'];
       wrapper.innerHTML = currentQuestions.map((q, idx) => `
         <div class="question-box" data-qid="${q.num}">
           <div class="question-title">${idx + 1}. ${q.question}</div>
           ${q.choices.map((c, cIdx) => `
             <label class="choice-item">
-              <input type="radio" name="q_${q.num}" value="${choicePrefix[cIdx]}">
-              <span>${choicePrefix[cIdx]}. ${c}</span>
+              <input type="radio" name="q_${q.num}" value="${choiceLabels[cIdx]}">
+              <span><strong>${choiceLabels[cIdx]}.</strong> ${c}</span>
             </label>
           `).join('')}
         </div>
       `).join('');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     async function submitExam() {
@@ -250,13 +439,12 @@
       });
 
       if (unanswered > 0) {
-        if (!confirm(`ยังมีข้อสอบที่ยังไม่ได้ตอบอีก ${unanswered} ข้อ ยืนยันที่จะส่งหรือไม่?`)) return;
+        if (!confirm(`ยังมีข้อสอบที่ยังไม่ได้ตอบอีก ${unanswered} ข้อ ยืนยันที่จะส่งคำตอบหรือไม่?`)) return;
       }
 
-      // ตรวจคะแนน
       let score = 0;
       currentQuestions.forEach(q => {
-        if (answers[q.num] && answers[q.num].toUpperCase() === q.answer.toUpperCase()) {
+        if (answers[q.num] && normalizeAnswer(answers[q.num]) === normalizeAnswer(q.answer)) {
           score++;
         }
       });
@@ -264,7 +452,6 @@
       const total = currentQuestions.length;
       const percentage = ((score / total) * 100).toFixed(1);
 
-      // ส่งคะแนนเข้า Google Sheets
       const url = getScriptUrl();
       try {
         await fetch(url, {
@@ -282,11 +469,11 @@
           })
         });
 
-        // แสดงผลลัพธ์
         document.getElementById('student-exam-card').classList.add('hidden');
         document.getElementById('student-result-card').classList.remove('hidden');
-        document.getElementById('score-text').textContent = `${score} / ${total}`;
+        document.getElementById('score-text').textContent = `${score} / ${total} คะแนน`;
         document.getElementById('percentage-text').textContent = `คิดเป็นร้อยละ ${percentage}%`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch (err) {
         alert('ส่งคะแนนไม่สำเร็จ: ' + err.message);
       }
@@ -298,9 +485,9 @@
       document.getElementById('std-id').value = '';
     }
 
+    // --- ส่วนรายงานสรุปคะแนนครู ---
     async function loadSummaryReport() {
       const url = getScriptUrl();
-      if (!url) return alert('กรุณาระบุ Web App URL');
       const tbody = document.getElementById('summary-tbody');
       tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">กำลังโหลดข้อมูล...</td></tr>';
 
@@ -321,10 +508,10 @@
             </tr>
           `).join('');
         } else {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">ยังไม่มีข้อมูลผลสอบ</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">ยังไม่มีข้อมูลผลสอบในระบบ</td></tr>';
         }
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: red;">โหลดข้อมูลไม่สำเร็จ: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: red;">โหลดไม่สำเร็จ: ${err.message}</td></tr>`;
       }
     }
   </script>
