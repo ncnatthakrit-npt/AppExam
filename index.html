@@ -39,7 +39,7 @@
     #timerBar.danger { background: var(--danger); animation: pulse 1.5s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.85; } }
 
-    .container { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+    .container { max-width: 950px; margin: 1.5rem auto; padding: 0 1rem; }
     .card { background: var(--card-bg); border-radius: 12px; padding: 1.75rem; border: 1px solid var(--border); box-shadow: 0 2px 4px rgba(0,0,0,0.04); margin-bottom: 1.5rem; }
     h2, h3 { margin-top: 0; color: #0f172a; }
 
@@ -64,13 +64,15 @@
     .choice-label input { margin-top: 0.3rem; }
 
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
-    th, td { padding: 0.6rem 0.75rem; border: 1px solid var(--border); text-align: left; }
-    th { background: #f1f5f9; }
+    th, td { padding: 0.65rem 0.75rem; border: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+    tbody tr:hover { background: #f8fafc; }
 
-    .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; }
     .badge-pre { background: #e0f2fe; color: #0369a1; }
     .badge-post { background: #dcfce7; color: #15803d; }
     .badge-time { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .badge-level { background: #ede9fe; color: #6d28d9; }
 
     .hidden { display: none !important; }
     .notice { padding: 0.75rem 1rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid var(--primary); margin-bottom: 1rem; font-size: 0.9rem; }
@@ -119,7 +121,7 @@
 
       <!-- ขั้นที่ 2: หน้าเลือกทำแบบทดสอบ (แสดงเฉพาะข้อสอบของระดับชั้นตนเอง) -->
       <div id="studentExamSelectStep" class="card hidden" style="max-width:620px; margin:1.5rem auto;">
-        
+
         <div class="student-badge-box">
           <div style="display:flex; justify-content:space-between; align-items:flex-start;">
             <div>
@@ -220,16 +222,68 @@
           <button class="btn btn-outline" onclick="logoutAdmin()">🚪 ออกจากระบบ</button>
         </div>
 
-        <!-- กล่องอัปโหลดข้อสอบ -->
+        <!-- แท็บเครื่องมือครู -->
         <div class="card">
-          <h3>📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets</h3>
-          <p style="font-size:0.9rem; color:#64748b;">เตรียมไฟล์ Excel (.xlsx) ที่มีคอลัมน์ Question, Choice_A, Choice_B, Choice_C, Choice_D, Answer_Key</p>
-
-          <div class="btn-group" style="margin-bottom:1rem;">
+          <h3>📥 เครื่องมือจัดเตรียมแบบฟอร์ม</h3>
+          <p style="font-size:0.9rem; color:#64748b;">ดาวน์โหลดไฟล์เทมเพลตมาตรฐาน หรือเปิดฐานข้อมูล Google Sheets</p>
+          <div class="btn-group">
             <button class="btn btn-outline" onclick="downloadExamTemplate()">📥 ดาวน์โหลดแบบฟอร์มข้อสอบ (.xlsx)</button>
             <button class="btn btn-outline" onclick="downloadStudentTemplate()">📥 ดาวน์โหลดแบบฟอร์มรายชื่อ (.xlsx)</button>
             <button class="btn btn-outline" onclick="openGoogleSheet()">📊 เปิด Google Sheets ต้นทาง</button>
           </div>
+        </div>
+
+        <!-- ส่วนใหม่: ตารางแสดงรายชื่อนักเรียนในระบบ -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+            <div>
+              <h3 style="margin-bottom:0.25rem;">👥 รายชื่อนักเรียนในระบบ (Student Roster)</h3>
+              <span style="font-size:0.9rem; color:#64748b;">
+                ทั้งหมด <strong id="studentCountText" style="color:var(--primary);">0</strong> คน
+              </span>
+            </div>
+            <button class="btn btn-outline" style="font-size:0.85rem;" onclick="refreshStudentRoster()">
+              🔄 รีเฟรชรายชื่อ
+            </button>
+          </div>
+
+          <!-- แถบค้นหาและตัวกรอง -->
+          <div style="display:grid; grid-template-columns: 2fr 1fr; gap:0.75rem; margin-bottom:1rem;">
+            <div>
+              <input type="text" id="searchStudentInput" placeholder="🔍 ค้นหาด้วยรหัสนักศึกษา หรือชื่อ-นามสกุล..." oninput="filterStudentTable()">
+            </div>
+            <div>
+              <select id="filterClassLevelSelect" onchange="filterStudentTable()">
+                <option value="">-- แสดงทุกระดับชั้น --</option>
+                <option value="ปวช.1">ปวช.1</option>
+                <option value="ปวช.2">ปวช.2</option>
+                <option value="ปวช.3">ปวช.3</option>
+                <option value="ปวส.1">ปวส.1</option>
+                <option value="ปวส.2">ปวส.2</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="studentRosterContainer" style="overflow-x:auto; max-height:350px; overflow-y:auto;">
+            <p style="color:#64748b;">กำลังโหลดรายชื่อนักเรียน...</p>
+          </div>
+        </div>
+
+        <!-- กล่องอัปโหลดรายชื่อนักเรียน -->
+        <div class="card">
+          <h3>📤 อัปโหลดเพิ่มรายชื่อนักเรียน (Smart Upsert)</h3>
+          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีหัวตาราง Student_ID, Full_Name, Class_Level (ระบบจะเพิ่มต่อท้ายโดยไม่ลบรายชื่อเดิม)</p>
+
+          <div class="form-group">
+            <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
+          </div>
+          <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักเรียน</button>
+        </div>
+
+        <!-- กล่องอัปโหลดข้อสอบ -->
+        <div class="card">
+          <h3>📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets</h3>
+          <p style="font-size:0.9rem; color:#64748b;">เตรียมไฟล์ Excel (.xlsx) ที่มีคอลัมน์ Question, Choice_A, Choice_B, Choice_C, Choice_D, Answer_Key</p>
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1rem;">
             <div class="form-group">
@@ -266,22 +320,11 @@
           <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
         </div>
 
-        <!-- กล่องอัปโหลดรายชื่อนักเรียน -->
-        <div class="card">
-          <h3>👥 อัปโหลดรายชื่อนักเรียน (Smart Upsert)</h3>
-          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีหัวตาราง Student_ID, Full_Name, Class_Level (ระบบจะอัปเดตต่อท้ายโดยไม่ลบของเดิม)</p>
-
-          <div class="form-group">
-            <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
-          </div>
-          <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักเรียน</button>
-        </div>
-
         <!-- รายงานคะแนน -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <h3>📊 รายงานสรุปผลคะแนน Pre-test / Post-test</h3>
-            <button class="btn btn-outline" onclick="fetchScoreReport()">🔄 รีเฟรชข้อมูล</button>
+            <button class="btn btn-outline" onclick="fetchScoreReport()">🔄 รีเฟรชคะแนน</button>
           </div>
           <div id="scoreReportContent" style="overflow-x:auto;">
             <p style="color:#64748b;">กดปุ่มรีเฟรชเพื่อโหลดคะแนนล่าสุด...</p>
@@ -313,14 +356,80 @@
 
     window.addEventListener('DOMContentLoaded', loadStudentsCache);
 
-    function loadStudentsCache() {
-      fetch(GOOGLE_SCRIPT_URL + "?op=getStudents")
-        .then(res => res.json())
-        .then(res => { if (res.status === 'success') studentsCache = res.data; })
-        .catch(err => console.log('Students cache notice:', err));
+    async function loadStudentsCache() {
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(r => r.json());
+        if (res.status === 'success' && res.data) {
+          studentsCache = res.data;
+          renderStudentRoster(studentsCache);
+        }
+      } catch (err) {
+        console.log('Students cache notice:', err);
+      }
     }
 
-    // ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา และกรองวิชาตามระดับชั้น
+    // ฟังก์ชันแสดงตารางรายชื่อนักเรียนในแดชบอร์ดครู
+    function renderStudentRoster(list) {
+      const container = document.getElementById('studentRosterContainer');
+      const countText = document.getElementById('studentCountText');
+      if (!container) return;
+
+      countText.innerText = list.length;
+
+      if (!list || !list.length) {
+        container.innerHTML = '<p style="color:#64748b; padding:1rem; text-align:center;">ยังไม่มีรายชื่อนักเรียนในระบบ (คุณครูสามารถอัปโหลดไฟล์ Excel ได้ที่กล่องด้านล่าง)</p>';
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:60px; text-align:center;">ที่</th>
+              <th style="width:160px;">รหัสนักศึกษา</th>
+              <th>ชื่อ - นามสกุล</th>
+              <th style="width:130px; text-align:center;">ระดับชั้น</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      list.forEach((s, idx) => {
+        html += `
+          <tr>
+            <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+            <td><strong>${escapeHtml(s.studentId)}</strong></td>
+            <td>${escapeHtml(s.name)}</td>
+            <td style="text-align:center;"><span class="badge badge-level">${escapeHtml(s.classLevel || '-')}</span></td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    // ค้นหาและกรองตารางนักเรียนแบบทันที (Live Filter)
+    function filterStudentTable() {
+      const query = (document.getElementById('searchStudentInput').value || '').trim().toLowerCase();
+      const levelFilter = document.getElementById('filterClassLevelSelect').value;
+
+      const filtered = studentsCache.filter(s => {
+        const matchText = String(s.studentId).toLowerCase().includes(query) || String(s.name).toLowerCase().includes(query);
+        const matchLevel = !levelFilter || (s.classLevel && String(s.classLevel).trim() === levelFilter);
+        return matchText && matchLevel;
+      });
+
+      renderStudentRoster(filtered);
+    }
+
+    async function refreshStudentRoster() {
+      const container = document.getElementById('studentRosterContainer');
+      container.innerHTML = '<p style="color:#64748b;">กำลังรีเฟรชรายชื่อจาก Google Sheets...</p>';
+      await loadStudentsCache();
+    }
+
+    // ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา
     async function verifyStudentId() {
       const sid = document.getElementById('studentIdInput').value.trim();
       if (!sid) {
@@ -332,7 +441,6 @@
       verifyBtn.disabled = true;
       verifyBtn.innerText = 'กำลังค้นหารายชื่อ...';
 
-      // หากแคชยังไม่มา ให้ดึงสดจากเซิร์ฟเวอร์
       if (!studentsCache.length) {
         try {
           const r = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(res => res.json());
@@ -354,27 +462,23 @@
       document.getElementById('verifiedStudentId').innerText = match.studentId;
       document.getElementById('verifiedStudentLevel').innerText = match.classLevel || 'ทุกระดับชั้น';
 
-      // โหลดเฉพาะวิชาที่ระดับชั้นของนักเรียนสอบได้
       await loadAvailableSubjectsForStudent(match.classLevel || 'ทุกระดับชั้น');
 
-      // เปลี่ยนไปแสดงหน้าเลือกแบบทดสอบ
       document.getElementById('studentVerifyStep').classList.add('hidden');
       document.getElementById('studentExamSelectStep').classList.remove('hidden');
     }
 
-    // โหลดรายชื่อวิชาที่ระดับชั้นนี้สอบได้
     async function loadAvailableSubjectsForStudent(studentLevel) {
       const select = document.getElementById('studentSubjectSelect');
       select.innerHTML = '<option value="">กำลังโหลดข้อสอบที่ได้รับสิทธิ์...</option>';
 
       try {
         const res = await fetch(`${GOOGLE_SCRIPT_URL}?op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
-        
+
         let subjects = [];
         if (res.status === 'success' && res.data && res.data.length > 0) {
           subjects = res.data;
         } else {
-          // ค่ามาตรฐานกรณี Apps Script ยังไม่ได้อัปเดตฟังก์ชัน getAvailableSubjects
           subjects = [
             "การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน",
             "การสร้างสรรค์วิดีโอคอนเทนต์",
@@ -559,6 +663,7 @@
       if (u === 'admin' && p === 'admin') {
         document.getElementById('teacherLoginForm').classList.add('hidden');
         document.getElementById('teacherDashboard').classList.remove('hidden');
+        renderStudentRoster(studentsCache);
         fetchScoreReport();
       } else {
         alert('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
@@ -631,7 +736,7 @@
           if (res.status === 'success') {
             alert(`บันทึกรายชื่อสำเร็จ: เพิ่มใหม่ ${res.added} คน, อัปเดตข้อมูลเดิม ${res.updated} คน`);
             fileInput.value = '';
-            loadStudentsCache();
+            await loadStudentsCache();
           }
         } catch (err) { alert('อัปโหลดล้มเหลว: ' + err.message); }
       };
