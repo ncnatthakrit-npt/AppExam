@@ -49,10 +49,13 @@
 
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; background: var(--primary); color: white; padding: 0.65rem 1.25rem; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; text-decoration: none; transition: background 0.2s; }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     .btn-secondary { background: #475569; }
     .btn-secondary:hover { background: #334155; }
     .btn-success { background: #16a34a; }
     .btn-success:hover { background: #15803d; }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #b91c1c; }
     .btn-outline { background: white; border: 1px solid var(--border); color: #334155; }
     .btn-outline:hover { background: #f1f5f9; }
     .btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
@@ -73,18 +76,23 @@
     .badge-post { background: #dcfce7; color: #15803d; }
     .badge-time { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
     .badge-level { background: #ede9fe; color: #6d28d9; }
+    .badge-anti { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
 
     .hidden { display: none !important; }
-    .notice { padding: 0.75rem 1rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid var(--primary); margin-bottom: 1rem; font-size: 0.9rem; }
     .notice-warn { background: #fffbeb; border-left: 4px solid var(--warning); color: #92400e; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; }
     .student-badge-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
+
+    /* สไตล์สำหรับการ์ดแจ้งเตือนก่อนสอบ */
+    .rules-card { background: #fef2f2; border: 2px solid #f87171; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .rules-list { margin: 0.75rem 0 1.25rem 1.25rem; padding: 0; color: #7f1d1d; line-height: 1.7; font-size: 0.95rem; }
+    .rules-list li { margin-bottom: 0.35rem; }
   </style>
 </head>
 <body>
 
   <header>
     <h1>ระบบข้อสอบออนไลน์ (Online Examination)</h1>
-    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test</p>
+    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test พร้อม Anti-Cheat</p>
     <div class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('student')">👨‍🎓 สำหรับนักเรียน</button>
       <button class="nav-btn" onclick="switchTab('teacher')">👨‍🏫 สำหรับครูผู้สอน</button>
@@ -162,9 +170,50 @@
           </select>
         </div>
 
-        <button id="startExamBtn" class="btn btn-success" style="width:100%; padding:0.85rem; font-size:1.1rem; margin-top:0.5rem;" onclick="startExam()">
-          🚀 เริ่มทำแบบทดสอบ
+        <button id="prepareExamBtn" class="btn btn-primary" style="width:100%; padding:0.85rem; font-size:1.05rem; margin-top:0.5rem;" onclick="showExamNoticeCard()">
+          ➡️ ไปยังหน้ารับทราบระเบียบการสอบ
         </button>
+      </div>
+
+      <!-- ขั้นที่ 3: การ์ดแจ้งเตือนและระเบียบการสอบก่อนเริ่มสอบจริง (ทั้งคอมและมือถือ) -->
+      <div id="examNoticeStep" class="card hidden" style="max-width:650px; margin:1.5rem auto;">
+        <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+          <h2 style="color:#b91c1c; margin:0;">⚠️ ระเบียบและข้อตกลงในการทำข้อสอบ</h2>
+          <span class="badge badge-anti">Anti-Cheat Enabled</span>
+        </div>
+
+        <div class="rules-card">
+          <div style="font-weight:700; color:#991b1b; font-size:1.05rem; margin-bottom:0.5rem;">
+            📌 โปรดอ่านข้อกำหนดอย่างละเอียดก่อนกดเริ่มสอบ:
+          </div>
+          <ul class="rules-list">
+            <li><strong>ห้ามสลับแท็บเบราว์เซอร์เด็ดขาด:</strong> ไม่ว่าจะเปิด Google, หาข้อมูล หรือคุยแชต</li>
+            <li><strong>ห้ามย่อหน้าต่าง หรือเปิดโปรแกรมอื่น:</strong> เมาส์ต้องอยู่ในหน้าต่างทำข้อสอบตลอดเวลา</li>
+            <li><strong>สำหรับผู้ใช้งานสมาร์ตโฟน:</strong> ห้ามสลับแอป ห้ามเลื่อนดูแถบแจ้งเตือน และห้ามรับสายโทรศัพท์ระหว่างสอบ</li>
+            <li><strong>🚨 หากตรวจพบการหลุดโฟกัสหรือสลับหน้าจอ:</strong> ระบบจะถือว่าการสอบเป็นโมฆะ คำตอบทั้งหมดจะถูกล้างทิ้ง และระบบจะ **รีเซ็ตส่งคุณกลับสู่หน้าแรกทันที** โดยไม่มีการผ่อนปรน</li>
+            <li>เมื่อหมดเวลาทำข้อสอบ ระบบจะบันทึกคะแนนและส่งคำตอบให้โดยอัตโนมัติ</li>
+          </ul>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:1.25rem;">
+          <div style="font-size:0.95rem; margin-bottom:0.35rem;">วิชาที่สอบ: <strong id="noticeSubjectName">-</strong> (<span id="noticeTestType">-</span>)</div>
+          <div style="font-size:0.95rem; margin-bottom:0.35rem;">จำนวนข้อสอบ: <strong id="noticeQuestionCount">-</strong> ข้อ</div>
+          <div style="font-size:0.95rem;">ระยะเวลาสอบ: <strong id="noticeDurationText" style="color:var(--primary);">-</strong> นาที (คำนวณอัตโนมัติ)</div>
+        </div>
+
+        <div class="form-group" style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:0.85rem;">
+          <label style="cursor:pointer; display:flex; align-items:flex-start; gap:0.6rem; font-weight:600; color:#92400e; margin:0;">
+            <input type="checkbox" id="acceptRulesCheck" style="width:auto; margin-top:0.25rem;" onchange="toggleStartBtnState()">
+            <span>ข้าพเจ้ารับทราบระเบียบการสอบ เข้าใจว่าการสลับแท็บ/ย่อหน้าจอจะทำให้ข้อสอบถูกรีเซ็ต และพร้อมเริ่มทำข้อสอบด้วยความซื่อสัตย์</span>
+          </label>
+        </div>
+
+        <div style="display:flex; gap:0.75rem;">
+          <button class="btn btn-outline" style="flex:1;" onclick="cancelNoticeStep()">ย้อนกลับ</button>
+          <button id="finalStartBtn" class="btn btn-success" style="flex:2; padding:0.85rem; font-size:1.05rem;" disabled onclick="startRealExam()">
+            🚀 เริ่มทำข้อสอบทันที
+          </button>
+        </div>
       </div>
 
       <!-- กระดาษคำถามข้อสอบ -->
@@ -174,7 +223,8 @@
             <h2 id="paperSubjectTitle" style="margin-bottom:0.25rem;">วิชา: -</h2>
             <span id="paperStudentInfo" style="color:#64748b;">นักเรียน: -</span>
           </div>
-          <div style="display:flex; gap:0.5rem;">
+          <div style="display:flex; gap:0.5rem; align-items:center;">
+            <span class="badge badge-anti">🔒 โหมดตรวจจับการสลับแท็บ</span>
             <span id="paperQuestionCount" class="badge badge-pre" style="font-size:0.9rem;">-- ข้อ</span>
             <span id="paperDurationBadge" class="badge badge-time" style="font-size:0.9rem;">⏱️ เวลา -- นาที</span>
           </div>
@@ -275,22 +325,21 @@
         <!-- กล่องอัปโหลดรายชื่อนักเรียน -->
         <div class="card">
           <h3>📤 อัปโหลดเพิ่มรายชื่อนักเรียน (Smart Upsert)</h3>
-          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level (ระบบจะเพิ่มต่อท้ายให้อัตโนมัติโดยไม่ลบของเดิม)</p>
-
+          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level</p>
           <div class="form-group">
             <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
           </div>
           <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักเรียน</button>
         </div>
 
-        <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้นที่ชัดเจน -->
+        <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้น -->
         <div class="card" style="border:2px solid #93c5fd;">
           <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
-            <h3 style="margin:0;">📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets</h3>
+            <h3 style="margin:0;">📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets (รองรับ 50 ข้อ)</h3>
             <span class="badge badge-level">มีตัวเลือกระดับชั้น</span>
           </div>
           <p style="font-size:0.9rem; color:#64748b; margin-bottom:1.25rem;">
-            กำหนดรายวิชาและ <strong>เลือกระดับชั้นเรียนจาก Dropdown</strong> เพื่อให้นักเรียนแต่ละชั้นเรียนได้ทำข้อสอบตรงกับระดับชั้นของตนเอง
+            กำหนดรายวิชาและ <strong>เลือกระดับชั้นเรียนจาก Dropdown</strong> ระบบจะผูกข้อสอบกับระดับชั้นเพื่อให้นักเรียนทำตรงชั้นเรียน
           </p>
 
           <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:1rem; margin-bottom:1rem;">
@@ -298,7 +347,6 @@
               <label>1. กำหนดชื่อรายวิชา <span style="color:red;">*</span></label>
               <input type="text" id="uploadExamSubject" placeholder="เช่น การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน" list="subjectDataList">
               <datalist id="subjectDataList"></datalist>
-              <span style="font-size:0.8rem; color:#64748b;">พิมพ์ชื่อวิชาใหม่ หรือเลือกจากที่เคยมีในระบบ</span>
             </div>
 
             <div class="form-group">
@@ -311,7 +359,6 @@
                 <option value="ปวส.1">🎓 ระดับชั้น ปวส.1 เท่านั้น</option>
                 <option value="ปวส.2">🎓 ระดับชั้น ปวส.2 เท่านั้น</option>
               </select>
-              <span style="font-size:0.8rem; color:#0369a1;">เฉพาะนักเรียนในระดับชั้นนี้เท่านั้นที่จะเห็นข้อสอบชุดนี้</span>
             </div>
           </div>
 
@@ -322,8 +369,8 @@
 
           <div class="form-group">
             <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem; font-weight:normal;">
-              <input type="checkbox" id="clearOldExams"> 
-              <span>ลบข้อสอบวิชานี้ของระดับชั้นที่เลือกเดิมออกก่อน แล้วแทนที่ด้วยชุดใหม่</span>
+              <input type="checkbox" id="clearOldExams" checked> 
+              <span>ลบข้อสอบวิชานี้ของระดับชั้นที่เลือกเดิมออกก่อน แล้วแทนที่ด้วยชุด 50 ข้อใหม่</span>
             </label>
           </div>
 
@@ -350,7 +397,6 @@
   </div>
 
   <script>
-    // URL Web App ตัวล่าสุดที่อัปเดตแล้ว
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby1MSt0RUH2rA39A8z6vseyMfiCdPwLq-_oXO680-boKO0-90ReTjMx-tGTSirs_cQSyA/exec";
 
     let studentsCache = [];
@@ -358,8 +404,13 @@
     let currentExamQuestions = [];
     let examTimerInterval = null;
     let secondsLeft = 0;
+    let isExamActive = false; // สถานะกำลังสอบอยู่หรือไม่ สำหรับ Anti-cheat
 
     function switchTab(tab) {
+      if (isExamActive) {
+        alert('⚠️ ไม่อนุญาตให้เปลี่ยนแท็บในระหว่างทำข้อสอบ!');
+        return;
+      }
       document.querySelectorAll('.nav-btn').forEach((b, i) => {
         b.classList.toggle('active', (tab === 'student' && i === 0) || (tab === 'teacher' && i === 1));
       });
@@ -370,7 +421,55 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadStudentsCache();
       loadTeacherSubjectList();
+      setupAntiCheatProtection();
     });
+
+    // ================= ระบบ Anti-Cheat ตรวจจับการสลับหน้าจอ =================
+    function setupAntiCheatProtection() {
+      // 1. ตรวจจับการสลับแท็บ / ย่อเบราว์เซอร์ / สลับแอปบนมือถือ
+      document.addEventListener('visibilitychange', () => {
+        if (isExamActive && document.visibilityState === 'hidden') {
+          triggerAntiCheatReset('ตรวจพบการเปลี่ยนแท็บ หรือย่อหน้าจอเบราว์เซอร์');
+        }
+      });
+
+      // 2. ตรวจจับการคลิกออกนอกหน้าต่าง หรือเปิดแอปอื่นบนคอมพิวเตอร์
+      window.addEventListener('blur', () => {
+        if (isExamActive) {
+          triggerAntiCheatReset('ตรวจพบการคลิกออกนอกหน้าต่างข้อสอบ หรือเปิดโปรแกรมอื่น');
+        }
+      });
+
+      // 3. ตรวจจับเหตุการณ์ pagehide (บนเบราว์เซอร์สมาร์ตโฟน)
+      window.addEventListener('pagehide', () => {
+        if (isExamActive) {
+          triggerAntiCheatReset('ตรวจพบการออกจากหน้าจอข้อสอบบนอุปกรณ์มือถือ');
+        }
+      });
+    }
+
+    function triggerAntiCheatReset(reason) {
+      if (!isExamActive) return;
+      isExamActive = false; // หยุดโหมดสอบทันที
+
+      clearInterval(examTimerInterval);
+      document.getElementById('timerBar').style.display = 'none';
+
+      // รีเซ็ตการ์ดหน้าจอ
+      document.getElementById('examPaper').classList.add('hidden');
+      document.getElementById('examNoticeStep').classList.add('hidden');
+      document.getElementById('studentExamSelectStep').classList.add('hidden');
+      document.getElementById('studentVerifyStep').classList.remove('hidden');
+
+      // ล้างข้อมูลคำตอบ
+      document.getElementById('questionList').innerHTML = '';
+      document.getElementById('studentIdInput').value = '';
+      currentExamQuestions = [];
+      currentStudentProfile = null;
+
+      // แจ้งเตือนนักเรียน
+      alert(`🚨 การสอบถูกยกเลิกและรีเซ็ต!\n\nเหตุผล: ${reason}\n\nระบบไม่อนุญาตให้เปลี่ยนแท็บ หรือทำกิจกรรมอื่นในระหว่างสอบ ข้อมูลคำตอบทั้งหมดถูกล้างเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อสอบใหม่อีกครั้ง`);
+    }
 
     async function loadStudentsCache() {
       try {
@@ -380,12 +479,6 @@
           const detectedSpan = document.getElementById('detectedSheetName');
           if (detectedSpan) detectedSpan.innerText = res.sheetName || 'Students';
           renderStudentRoster(studentsCache);
-        } else {
-          console.warn('Backend response error:', res);
-          const container = document.getElementById('studentRosterContainer');
-          if (container) {
-            container.innerHTML = `<div class="notice-warn">⚠️ ไม่สามารถโหลดรายชื่อได้: ${escapeHtml(res.message || 'ไม่ทราบสาเหตุ')}</div>`;
-          }
         }
       } catch (err) {
         console.error('Failed to load students cache:', err);
@@ -412,14 +505,8 @@
       if (!container) return;
 
       countText.innerText = list.length;
-
       if (!list || !list.length) {
-        container.innerHTML = `
-          <div style="padding:1.25rem; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1;">
-            <p style="font-weight:600; color:#475569; margin-bottom:0.25rem;">ยังไม่พบรายชื่อนักเรียนในชีต</p>
-            <p style="font-size:0.85rem; margin-top:0;">กรุณาตรวจสอบว่าใน Google Sheets มีแถวข้อมูลนักเรียน หรือกดปุ่ม <strong>"ดึงรายชื่อสดจาก Google Sheets"</strong> ด้านบน</p>
-          </div>
-        `;
+        container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่พบรายชื่อนักเรียนในชีต</p>';
         return;
       }
 
@@ -476,43 +563,26 @@
       const debugNotice = document.getElementById('verifyDebugNotice');
       debugNotice.classList.add('hidden');
 
-      if (!sid) {
-        alert('กรุณากรอกรหัสนักศึกษา');
-        return;
-      }
+      if (!sid) { alert('กรุณากรอกรหัสนักศึกษา'); return; }
 
       const verifyBtn = document.getElementById('verifyBtn');
       verifyBtn.disabled = true;
-      verifyBtn.innerText = '⏳ กำลังตรวจสอบรหัสในฐานข้อมูล...';
+      verifyBtn.innerText = '⏳ กำลังตรวจสอบรหัส...';
 
       try {
         const r = await fetch(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(res => res.json());
-        if (r.status === 'success' && Array.isArray(r.data)) {
-          studentsCache = r.data;
-        }
-      } catch(e) {
-        console.warn('Direct fetch student list error:', e);
-      }
+        if (r.status === 'success' && Array.isArray(r.data)) studentsCache = r.data;
+      } catch(e) {}
 
       const cleanSid = sid.replace(/\s+/g, '');
-      const match = studentsCache.find(s => {
-        const itemSid = String(s.studentId || '').trim().replace(/\s+/g, '');
-        return itemSid === cleanSid;
-      });
+      const match = studentsCache.find(s => String(s.studentId || '').trim().replace(/\s+/g, '') === cleanSid);
 
       verifyBtn.disabled = false;
       verifyBtn.innerText = '🔍 ยืนยันตัวตนเข้าระบบ';
 
       if (!match) {
         debugNotice.classList.remove('hidden');
-        debugNotice.innerHTML = `
-          ❌ <strong>ไม่พบรหัส "${escapeHtml(sid)}" ในระบบ</strong><br>
-          <span style="font-size:0.85rem;">
-            (ระบบอ่านข้อมูลมาแล้วทั้งหมด ${studentsCache.length} คน)<br>
-            • กรุณาตรวจสอบว่าพิมพ์รหัสถูกต้อง และไม่มีช่องว่างแปลกปลอมในชีต<br>
-            • หรือเข้าสู่ระบบครูผู้สอนเพื่อกด "ดึงรายชื่อสดจาก Google Sheets"
-          </span>
-        `;
+        debugNotice.innerHTML = `❌ ไม่พบรหัส "${escapeHtml(sid)}" ในระบบรายชื่อ`;
         return;
       }
 
@@ -534,16 +604,14 @@
 
       try {
         const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getAvailableSubjects&op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
-
         if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
           select.innerHTML = '<option value="">-- กรุณาเลือกรายวิชา --</option>' + 
             res.data.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
         } else {
-          select.innerHTML = `<option value="">❌ ไม่พบรายวิชาที่เปิดสอบสำหรับระดับชั้น ${escapeHtml(studentLevel)}</option>`;
+          select.innerHTML = `<option value="">❌ ไม่พบรายวิชาสำหรับระดับชั้น ${escapeHtml(studentLevel)}</option>`;
         }
       } catch (err) {
-        console.error('Error fetching subjects:', err);
-        select.innerHTML = '<option value="">❌ ไม่สามารถดึงรายชื่อวิชาจากฐานข้อมูลได้</option>';
+        select.innerHTML = '<option value="">❌ ไม่สามารถดึงรายชื่อวิชาได้</option>';
       }
     }
 
@@ -551,7 +619,6 @@
       document.getElementById('studentExamSelectStep').classList.add('hidden');
       document.getElementById('studentVerifyStep').classList.remove('hidden');
       document.getElementById('studentIdInput').value = '';
-      document.getElementById('verifyDebugNotice').classList.add('hidden');
       currentStudentProfile = null;
     }
 
@@ -561,20 +628,18 @@
       return Math.max(10, calculated);
     }
 
-    async function startExam() {
+    // ================= ขั้นตอนการ์ดแจ้งเตือนก่อนสอบ =================
+    async function showExamNoticeCard() {
       const subject = document.getElementById('studentSubjectSelect').value;
-      if (!subject) {
-        alert('กรุณาเลือกรายวิชาที่ต้องการสอบ');
-        return;
-      }
+      if (!subject) { alert('กรุณาเลือกรายวิชาที่ต้องการสอบ'); return; }
 
       const sid = currentStudentProfile.studentId;
-      const studentName = currentStudentProfile.name;
       const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
+      const testType = document.getElementById('testTypeSelect').value;
 
-      const btn = document.getElementById('startExamBtn');
+      const btn = document.getElementById('prepareExamBtn');
       btn.disabled = true;
-      btn.innerText = 'กำลังดึงข้อสอบ...';
+      btn.innerText = 'กำลังตรวจสอบข้อสอบ...';
 
       try {
         const url = `${GOOGLE_SCRIPT_URL}?action=getExams&op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
@@ -583,26 +648,55 @@
         if (res.status === 'success' && res.data && res.data.length > 0) {
           currentExamQuestions = res.data;
           const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
-          renderExamPaper(subject, sid, studentName, studentLevel, autoDurationMin);
+
+          // เติมข้อมูลลงในการ์ดแจ้งเตือน
+          document.getElementById('noticeSubjectName').innerText = subject;
+          document.getElementById('noticeTestType').innerText = testType;
+          document.getElementById('noticeQuestionCount').innerText = currentExamQuestions.length;
+          document.getElementById('noticeDurationText').innerText = autoDurationMin;
+
+          // รีเซ็ตการติ๊กยินยอม
+          document.getElementById('acceptRulesCheck').checked = false;
+          document.getElementById('finalStartBtn').disabled = true;
+
+          // สลับหน้าจอมาที่การ์ดแจ้งเตือน
+          document.getElementById('studentExamSelectStep').classList.add('hidden');
+          document.getElementById('examNoticeStep').classList.remove('hidden');
         } else {
-          alert(`⚠️ ไม่พบข้อสอบวิชา "${subject}" สำหรับระดับชั้น "${studentLevel}" ของคุณ\n(ครูผู้สอนอาจยังไม่ได้เปิดหรืออัปโหลดข้อสอบชุดนี้)`);
+          alert(`⚠️ ไม่พบข้อสอบวิชา "${subject}" สำหรับระดับชั้น "${studentLevel}" ของคุณ`);
         }
       } catch (err) {
-        alert('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล: ' + err.message);
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.innerText = '🚀 เริ่มทำแบบทดสอบ';
+        btn.innerText = '➡️ ไปยังหน้ารับทราบระเบียบการสอบ';
       }
     }
 
-    function renderExamPaper(subject, sid, name, level, durationMin) {
-      document.getElementById('studentExamSelectStep').classList.add('hidden');
+    function toggleStartBtnState() {
+      const checked = document.getElementById('acceptRulesCheck').checked;
+      document.getElementById('finalStartBtn').disabled = !checked;
+    }
+
+    function cancelNoticeStep() {
+      document.getElementById('examNoticeStep').classList.add('hidden');
+      document.getElementById('studentExamSelectStep').classList.remove('hidden');
+    }
+
+    function startRealExam() {
+      const subject = document.getElementById('studentSubjectSelect').value;
+      const sid = currentStudentProfile.studentId;
+      const studentName = currentStudentProfile.name;
+      const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
+      const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
+
+      document.getElementById('examNoticeStep').classList.add('hidden');
       document.getElementById('examPaper').classList.remove('hidden');
 
       document.getElementById('paperSubjectTitle').innerText = 'วิชา: ' + subject;
-      document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${name} (รหัส: ${sid} | ${level})`;
+      document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${studentName} (รหัส: ${sid} | ${studentLevel})`;
       document.getElementById('paperQuestionCount').innerText = `${currentExamQuestions.length} ข้อ`;
-      document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${durationMin} นาที`;
+      document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${autoDurationMin} นาที`;
 
       const list = document.getElementById('questionList');
       list.innerHTML = currentExamQuestions.map((q, idx) => `
@@ -615,7 +709,8 @@
         </div>
       `).join('');
 
-      startTimer(durationMin, subject);
+      isExamActive = true; // เปิดใช้งานระบบ Anti-Cheat เต็มรูปแบบ
+      startTimer(autoDurationMin, subject);
     }
 
     function startTimer(minutes, subject) {
@@ -641,7 +736,7 @@
 
         if (secondsLeft <= 0) {
           clearInterval(examTimerInterval);
-          alert('⏰ หมดเวลาทำข้อสอบแล้ว! ระบบกำลังส่งคำตอบของคุณโดยอัตโนมัติ');
+          alert('⏰ หมดเวลาทำข้อสอบแล้ว! ระบบกำลังส่งคำตอบอัตโนมัติ');
           submitExam(true);
         }
       }, 1000);
@@ -651,6 +746,7 @@
       if (!isAuto) {
         if (!confirm('คุณต้องการส่งข้อสอบและบันทึกคะแนนใช่หรือไม่?')) return;
       }
+      isExamActive = false; // ปลดล็อกโหมด Anti-Cheat
       clearInterval(examTimerInterval);
       document.getElementById('timerBar').style.display = 'none';
 
@@ -701,7 +797,6 @@
       document.getElementById('examResult').classList.add('hidden');
       document.getElementById('studentVerifyStep').classList.remove('hidden');
       document.getElementById('studentIdInput').value = '';
-      document.getElementById('verifyDebugNotice').classList.add('hidden');
       currentStudentProfile = null;
     }
 
