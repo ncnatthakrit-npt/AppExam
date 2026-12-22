@@ -92,6 +92,40 @@
     .stat-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
     .stat-val { font-size: 1.8rem; font-weight: 700; color: var(--primary); margin-top: 0.25rem; }
     .stat-label { font-size: 0.85rem; color: #64748b; font-weight: 600; }
+
+    /* ส่วนหัวกระดาษและท้ายกระดาษสำหรับสั่งพิมพ์ (ซ่อนไว้ในหน้าจอปกติ) */
+    .print-only-header, .print-signature-section { display: none; }
+
+    /* =================== ระบบการพิมพ์ (Print CSS) =================== */
+    @media print {
+      body { background: white !important; color: black !important; font-size: 11pt !important; }
+      header, .nav-tabs, #timerBar, #studentSection, #teacherLoginForm,
+      .card:not(#printableReportCard), .btn, .btn-group, input, select, .no-print {
+        display: none !important;
+      }
+      .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      #teacherSection, #teacherDashboard { display: block !important; }
+      #printableReportCard {
+        border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important;
+      }
+      .print-only-header {
+        display: block !important; text-align: center; margin-bottom: 1.25rem; border-bottom: 2px solid #000; padding-bottom: 0.5rem;
+      }
+      .print-only-header h2 { margin: 0 0 0.25rem 0; font-size: 16pt; color: black !important; }
+      .print-only-header p { margin: 0.15rem 0; font-size: 10pt; color: #333; }
+      .stat-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 0.5rem !important; margin-bottom: 1rem !important; }
+      .stat-card { border: 1px solid #666 !important; background: #fafafa !important; padding: 0.5rem !important; }
+      .stat-val { font-size: 1.25rem !important; color: black !important; }
+      table { border-collapse: collapse !important; width: 100% !important; font-size: 9.5pt !important; margin-top: 0.5rem !important; }
+      th, td { border: 1px solid #333 !important; padding: 0.4rem 0.5rem !important; color: black !important; }
+      th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .badge { border: 1px solid #666 !important; background: transparent !important; color: black !important; padding: 0.1rem 0.35rem !important; }
+      .print-signature-section {
+        display: flex !important; justify-content: space-between; margin-top: 2.5rem; page-break-inside: avoid;
+      }
+      .sig-box { width: 45%; text-align: center; font-size: 10pt; }
+      .sig-line { margin-top: 2.5rem; border-top: 1px dotted #000; padding-top: 0.25rem; }
+    }
   </style>
 </head>
 <body>
@@ -380,13 +414,13 @@
 
       <div id="teacherDashboard" class="hidden">
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;" class="no-print">
           <h2>👨‍🏫 แผงจัดการข้อสอบและรายงานผล</h2>
           <button class="btn btn-outline" onclick="logoutAdmin()">🚪 ออกจากระบบ</button>
         </div>
 
         <!-- รายชื่อนักเรียนในระบบ -->
-        <div class="card">
+        <div class="card no-print">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
             <div>
               <h3 style="margin-bottom:0.25rem;">👥 รายชื่อนักเรียนในระบบ (Student Roster)</h3>
@@ -422,7 +456,7 @@
         </div>
 
         <!-- เครื่องมือครู -->
-        <div class="card">
+        <div class="card no-print">
           <h3>📥 เครื่องมือจัดเตรียมแบบฟอร์ม</h3>
           <p style="font-size:0.9rem; color:#64748b;">ดาวน์โหลดไฟล์เทมเพลตมาตรฐาน หรือเปิดฐานข้อมูล Google Sheets</p>
           <div class="btn-group">
@@ -433,7 +467,7 @@
         </div>
 
         <!-- กล่องอัปโหลดรายชื่อนักเรียน -->
-        <div class="card">
+        <div class="card no-print">
           <h3>📤 อัปโหลดเพิ่มรายชื่อนักเรียน (Smart Upsert)</h3>
           <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level</p>
           <div class="form-group">
@@ -443,7 +477,7 @@
         </div>
 
         <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้น -->
-        <div class="card" style="border:2px solid #93c5fd;">
+        <div class="card no-print" style="border:2px solid #93c5fd;">
           <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
             <h3 style="margin:0;">📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets (รองรับ 50 ข้อ)</h3>
             <span class="badge badge-level">มีตัวเลือกระดับชั้น</span>
@@ -489,15 +523,111 @@
           </button>
         </div>
 
-        <!-- รายงานคะแนน -->
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h3>📊 รายงานสรุปผลคะแนน Pre-test / Post-test</h3>
-            <button class="btn btn-outline" onclick="fetchScoreReport()">🔄 รีเฟรชคะแนน</button>
+        <!-- รายงานคะแนน พร้อมปุ่มพิมพ์รายงานสรุปผล -->
+        <div class="card" id="printableReportCard">
+          
+          <!-- ส่วนหัวสำหรับแผ่นพิมพ์ (แสดงเฉพาะตอนสั่ง Print) -->
+          <div class="print-only-header">
+            <h2>แบบรายงานสรุปผลคะแนนการทดสอบวัดผลสัมฤทธิ์</h2>
+            <p>วิทยาลัยอาชีวศึกษา | แผนกวิชาคอมพิวเตอร์กราฟิก / เทคโนโลยีสารสนเทศ</p>
+            <p style="font-weight:600;">
+              วิชา: <span id="printHeaderSubject">ทุกรายวิชา</span> | 
+              ระดับชั้น: <span id="printHeaderLevel">ทุกระดับชั้น</span> | 
+              ประเภท: <span id="printHeaderTestType">ทุกประเภท</span> | 
+              วันที่พิมพ์: <span id="printHeaderDate">-</span>
+            </p>
           </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;" class="no-print">
+            <div>
+              <h3 style="margin-bottom:0.2rem;">📊 รายงานสรุปผลคะแนน Pre-test / Post-test</h3>
+              <span style="font-size:0.85rem; color:#64748b;">ตรวจสอบผลคะแนน คัดกรองข้อมูล และสั่งพิมพ์รายงานสรุป</span>
+            </div>
+            <div class="btn-group" style="margin:0;">
+              <button class="btn btn-success" onclick="printScoreReport()">
+                🖨️ พิมพ์รายงานสรุปคะแนน (Print / PDF)
+              </button>
+              <button class="btn btn-outline" onclick="fetchScoreReport()">
+                🔄 รีเฟรชคะแนน
+              </button>
+            </div>
+          </div>
+
+          <!-- แถบตัวกรองรายงานคะแนนฝั่งครู -->
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:1rem; margin-bottom:1.25rem;" class="no-print">
+            <div style="font-weight:700; margin-bottom:0.5rem; color:#334155; font-size:0.9rem;">🔍 คัดกรองคะแนนก่อนสั่งพิมพ์:</div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem;">
+              <div>
+                <label style="font-size:0.8rem;">รายวิชา</label>
+                <select id="teacherFilterSubject" onchange="renderTeacherScoreReport()">
+                  <option value="">-- ทุกรายวิชา --</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.8rem;">ระดับชั้น</label>
+                <select id="teacherFilterLevel" onchange="renderTeacherScoreReport()">
+                  <option value="">-- ทุกระดับชั้น --</option>
+                  <option value="ปวช.1">ปวช.1</option>
+                  <option value="ปวช.2">ปวช.2</option>
+                  <option value="ปวช.3">ปวช.3</option>
+                  <option value="ปวส.1">ปวส.1</option>
+                  <option value="ปวส.2">ปวส.2</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.8rem;">ประเภทการสอบ</label>
+                <select id="teacherFilterTestType" onchange="renderTeacherScoreReport()">
+                  <option value="">-- ทุกประเภท (Pre & Post) --</option>
+                  <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
+                  <option value="Post-test">แบบทดสอบหลังเรียน (Post-test)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- การ์ดสรุปสถิติสำหรับครู (แสดงทั้งหน้าจอและตอนพิมพ์) -->
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-label">ผู้เข้าสอบทั้งหมด</div>
+              <div class="stat-val" id="teacherReportTotalCount">0</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">ครั้ง</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">คะแนนเฉลี่ย (Mean)</div>
+              <div class="stat-val" id="teacherReportAvgScore">0.0</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">คะแนน</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">คะแนนสูงสุด (Max)</div>
+              <div class="stat-val" style="color:#16a34a;" id="teacherReportMaxScore">0</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">คะแนน</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">คะแนนต่ำสุด (Min)</div>
+              <div class="stat-val" style="color:#ea580c;" id="teacherReportMinScore">0</div>
+              <div style="font-size:0.75rem; color:#94a3b8;">คะแนน</div>
+            </div>
+          </div>
+
+          <!-- ตารางคะแนน -->
           <div id="scoreReportContent" style="overflow-x:auto;">
             <p style="color:#64748b;">กดปุ่มรีเฟรชเพื่อโหลดคะแนนล่าสุด...</p>
           </div>
+
+          <!-- ส่วนลงนามท้ายแผ่นพิมพ์ (แสดงเฉพาะตอน Print) -->
+          <div class="print-signature-section">
+            <div class="sig-box">
+              <p>ลงชื่อ..........................................................ครูผู้สอน</p>
+              <p>(..........................................................)</p>
+              <div class="sig-line">ตำแหน่ง ครู / อาจารย์ผู้รับผิดชอบรายวิชา</div>
+            </div>
+            <div class="sig-box">
+              <p>ลงชื่อ..........................................................ผู้ตรวจทาน</p>
+              <p>(..........................................................)</p>
+              <div class="sig-line">หัวหน้าแผนกวิชา / หัวหน้างานวัดผล</div>
+            </div>
+          </div>
+
         </div>
 
       </div>
@@ -902,7 +1032,7 @@
       currentStudentProfile = null;
     }
 
-    // ================= ระบบสรุปผลการทดสอบ (Exam Summary System) =================
+    // ================= ระบบสรุปผลการทดสอบ (Exam Summary System สำหรับนักเรียน) =================
     async function openStudentSummaryView() {
       document.getElementById('examResult').classList.add('hidden');
       document.getElementById('studentSummarySection').classList.remove('hidden');
@@ -912,14 +1042,12 @@
         document.getElementById('sumStudentId').innerText = currentStudentProfile.studentId;
       }
 
-      // กำหนดค่าเริ่มต้นตัวกรองตามข้อมูลที่เพิ่งสอบ
       const currentSubj = document.getElementById('resSubject').innerText;
       const currentLvl = document.getElementById('resLevel').innerText;
       const currentTType = document.getElementById('resType').innerText;
 
       await fetchSummaryScoresData();
 
-      // ตั้งค่าตัวกรองตามการสอบล่าสุด
       if (currentSubj && currentSubj !== '-') {
         const subjSelect = document.getElementById('sumFilterSubject');
         for (let opt of subjSelect.options) {
@@ -950,6 +1078,7 @@
         if (res.status === 'success' && Array.isArray(res.data)) {
           allScoresCache = res.data;
           populateSummarySubjectFilter(allScoresCache);
+          populateTeacherSubjectFilter(allScoresCache);
           renderFilteredSummary();
         } else {
           tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#dc2626;">ไม่พบข้อมูลคะแนนในฐานข้อมูล</td></tr>';
@@ -962,11 +1091,11 @@
     function populateSummarySubjectFilter(scores) {
       const subjSelect = document.getElementById('sumFilterSubject');
       const uniqueSubjects = [...new Set(scores.map(s => String(s.subject || '').trim()).filter(Boolean))];
-      
+
       const currentVal = subjSelect.value;
       subjSelect.innerHTML = '<option value="">-- แสดงทุกรายวิชา --</option>' + 
         uniqueSubjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      
+
       if (currentVal && uniqueSubjects.includes(currentVal)) {
         subjSelect.value = currentVal;
       }
@@ -984,7 +1113,6 @@
         return matchSubj && matchLvl && matchTType;
       });
 
-      // คำนวณสถิติภาพรวม
       const tbody = document.getElementById('summaryTableBody');
       const totalTakers = filtered.length;
       document.getElementById('sumTotalTakers').innerText = totalTakers;
@@ -1010,7 +1138,6 @@
       document.getElementById('sumMaxScore').innerText = max;
       document.getElementById('sumMinScore').innerText = min;
 
-      // สร้างตารางข้อมูล
       const mySid = currentStudentProfile ? String(currentStudentProfile.studentId).trim() : '';
 
       let html = '';
@@ -1098,6 +1225,7 @@
             alert(`✅ อัปโหลดข้อสอบวิชา "${subject}" สำหรับ "${level}" สำเร็จ ${res.inserted} ข้อ!`);
             fileInput.value = '';
             loadTeacherSubjectList();
+            fetchScoreReport();
           } else {
             alert('เกิดข้อผิดพลาด: ' + res.message);
           }
@@ -1133,25 +1261,153 @@
       reader.readAsArrayBuffer(fileInput.files[0]);
     }
 
+    // ================= ระบบรายงานคะแนนและพิมพ์สรุปสำหรับครูผู้สอน =================
     async function fetchScoreReport() {
       const container = document.getElementById('scoreReportContent');
-      container.innerHTML = '<p>กำลังโหลดรายงาน...</p>';
+      container.innerHTML = '<p style="color:#64748b;">⏳ กำลังโหลดรายงานสรุปผลคะแนนสดจาก Google Sheets...</p>';
       try {
         const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
         if (!res.data || !res.data.length) {
-          container.innerHTML = '<p>ยังไม่มีข้อมูลคะแนนสอบในระบบ</p>';
+          container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่มีข้อมูลคะแนนสอบในระบบ</p>';
+          allScoresCache = [];
+          renderTeacherScoreReport();
           return;
         }
 
-        let html = `<table><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ระดับ</th><th>วิชา</th><th>ประเภท</th><th>คะแนน</th><th>เต็ม</th></tr></thead><tbody>`;
-        res.data.forEach(s => {
-          html += `<tr><td>${s.timestamp}</td><td>${s.studentId}</td><td>${s.name}</td><td>${s.classLevel || '-'}</td><td>${s.subject}</td><td><span class="badge ${s.testType === 'Pre-test'?'badge-pre':'badge-post'}">${s.testType}</span></td><td><strong>${s.score}</strong></td><td>${s.total}</td></tr>`;
-        });
-        html += '</tbody></table>';
-        container.innerHTML = html;
+        allScoresCache = res.data;
+        populateTeacherSubjectFilter(allScoresCache);
+        renderTeacherScoreReport();
       } catch (err) {
-        container.innerHTML = '<p style="color:red;">โหลดรายงานไม่สำเร็จ: ' + err.message + '</p>';
+        container.innerHTML = '<p style="color:red;">โหลดรายงานไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
       }
+    }
+
+    function populateTeacherSubjectFilter(scores) {
+      const subjSelect = document.getElementById('teacherFilterSubject');
+      if (!subjSelect) return;
+      const uniqueSubjects = [...new Set(scores.map(s => String(s.subject || '').trim()).filter(Boolean))];
+
+      const currentVal = subjSelect.value;
+      subjSelect.innerHTML = '<option value="">-- ทุกรายวิชา --</option>' + 
+        uniqueSubjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+      if (currentVal && uniqueSubjects.includes(currentVal)) {
+        subjSelect.value = currentVal;
+      }
+    }
+
+    function renderTeacherScoreReport() {
+      const container = document.getElementById('scoreReportContent');
+      if (!allScoresCache || !allScoresCache.length) {
+        container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่มีข้อมูลคะแนนสอบในระบบ</p>';
+        updateTeacherReportStats([]);
+        return;
+      }
+
+      const filterSubj = (document.getElementById('teacherFilterSubject')?.value || '').trim();
+      const filterLvl = (document.getElementById('teacherFilterLevel')?.value || '').trim();
+      const filterTType = (document.getElementById('teacherFilterTestType')?.value || '').trim();
+
+      const filtered = allScoresCache.filter(row => {
+        const matchSubj = !filterSubj || String(row.subject || '').trim() === filterSubj;
+        const matchLvl = !filterLvl || String(row.classLevel || '').trim() === filterLvl;
+        const matchTType = !filterTType || String(row.testType || '').trim() === filterTType;
+        return matchSubj && matchLvl && matchTType;
+      });
+
+      updateTeacherReportStats(filtered);
+
+      if (!filtered.length) {
+        container.innerHTML = '<p style="color:#64748b; text-align:center; padding:1.5rem;">ไม่พบข้อมูลคะแนนตามเงื่อนไขที่เลือก</p>';
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px; text-align:center;">ที่</th>
+              <th style="width:130px;">วัน-เวลา</th>
+              <th style="width:120px;">รหัสนักศึกษา</th>
+              <th>ชื่อ - นามสกุล</th>
+              <th style="text-align:center; width:90px;">ระดับชั้น</th>
+              <th>รายวิชา</th>
+              <th style="text-align:center; width:100px;">ประเภท</th>
+              <th style="text-align:center; width:80px;">คะแนน</th>
+              <th style="text-align:center; width:70px;">เต็ม</th>
+              <th style="text-align:center; width:80px;">ร้อยละ</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      filtered.forEach((s, idx) => {
+        const scoreNum = Number(s.score) || 0;
+        const totalNum = Number(s.total) || 50;
+        const percent = ((scoreNum / totalNum) * 100).toFixed(1);
+
+        html += `
+          <tr>
+            <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+            <td style="font-size:0.85rem; color:#475569;">${escapeHtml(s.timestamp || '-')}</td>
+            <td><strong>${escapeHtml(s.studentId)}</strong></td>
+            <td>${escapeHtml(s.name)}</td>
+            <td style="text-align:center;"><span class="badge badge-level">${escapeHtml(s.classLevel || '-')}</span></td>
+            <td>${escapeHtml(s.subject)}</td>
+            <td style="text-align:center;"><span class="badge ${s.testType === 'Pre-test' ? 'badge-pre' : 'badge-post'}">${escapeHtml(s.testType)}</span></td>
+            <td style="text-align:center; font-weight:700; color:var(--primary); font-size:1.05rem;">${scoreNum}</td>
+            <td style="text-align:center; color:#64748b;">${totalNum}</td>
+            <td style="text-align:center; font-weight:600; color:${percent >= 60 ? '#16a34a' : '#dc2626'};">${percent}%</td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function updateTeacherReportStats(list) {
+      const countEl = document.getElementById('teacherReportTotalCount');
+      const avgEl = document.getElementById('teacherReportAvgScore');
+      const maxEl = document.getElementById('teacherReportMaxScore');
+      const minEl = document.getElementById('teacherReportMinScore');
+
+      if (!list || !list.length) {
+        countEl.innerText = '0';
+        avgEl.innerText = '0.0';
+        maxEl.innerText = '0';
+        minEl.innerText = '0';
+        return;
+      }
+
+      const scores = list.map(r => Number(r.score) || 0);
+      const sum = scores.reduce((a, b) => a + b, 0);
+      const avg = (sum / scores.length).toFixed(1);
+      const max = Math.max(...scores);
+      const min = Math.min(...scores);
+
+      countEl.innerText = list.length;
+      avgEl.innerText = avg;
+      maxEl.innerText = max;
+      minEl.innerText = min;
+    }
+
+    function printScoreReport() {
+      // อัปเดตข้อมูลส่วนหัวกระดาษสำหรับพิมพ์
+      const filterSubj = (document.getElementById('teacherFilterSubject')?.value || '').trim();
+      const filterLvl = (document.getElementById('teacherFilterLevel')?.value || '').trim();
+      const filterTType = (document.getElementById('teacherFilterTestType')?.value || '').trim();
+
+      document.getElementById('printHeaderSubject').innerText = filterSubj || 'ทุกรายวิชา';
+      document.getElementById('printHeaderLevel').innerText = filterLvl || 'ทุกระดับชั้น';
+      document.getElementById('printHeaderTestType').innerText = filterTType || 'ทุกประเภท (Pre-test & Post-test)';
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      document.getElementById('printHeaderDate').innerText = dateStr;
+
+      // สั่งพิมพ์
+      window.print();
     }
 
     function downloadExamTemplate() {
