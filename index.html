@@ -107,7 +107,7 @@
       <div id="studentVerifyStep" class="card" style="max-width:500px; margin:1.5rem auto;">
         <h2>🔑 กรอกรหัสนักศึกษา</h2>
         <p style="color:#64748b; font-size:0.95rem; margin-bottom:1.25rem;">
-          กรุณากรอกรหัสนักศึกษาของคุณเพื่อดึงแบบทดสอบประจำระดับชั้น
+          กรุณากรอกรหัสนักศึกษาของคุณเพื่อยืนยันตัวตนและดึงแบบทดสอบ
         </p>
 
         <div class="form-group">
@@ -144,7 +144,7 @@
 
         <h3>📝 เลือกแบบทดสอบที่ต้องการทำ</h3>
         <p style="color:#64748b; font-size:0.9rem;">
-          ระบบจะแสดงเฉพาะวิชาที่มีการอัปโหลดข้อสอบจริงและเปิดให้ระดับชั้นของคุณสอบเท่านั้น
+          ระบบจะแสดงเฉพาะวิชาที่มีการอัปโหลดข้อสอบจริงสำหรับระดับชั้นของคุณเท่านั้น
         </p>
 
         <div class="form-group">
@@ -225,28 +225,18 @@
           <button class="btn btn-outline" onclick="logoutAdmin()">🚪 ออกจากระบบ</button>
         </div>
 
-        <!-- เครื่องมือครู -->
-        <div class="card">
-          <h3>📥 เครื่องมือจัดเตรียมแบบฟอร์ม</h3>
-          <p style="font-size:0.9rem; color:#64748b;">ดาวน์โหลดไฟล์เทมเพลตมาตรฐาน หรือเปิดฐานข้อมูล Google Sheets</p>
-          <div class="btn-group">
-            <button class="btn btn-outline" onclick="downloadExamTemplate()">📥 ดาวน์โหลดแบบฟอร์มข้อสอบ (.xlsx)</button>
-            <button class="btn btn-outline" onclick="downloadStudentTemplate()">📥 ดาวน์โหลดแบบฟอร์มรายชื่อ (.xlsx)</button>
-            <button class="btn btn-outline" onclick="openGoogleSheet()">📊 เปิด Google Sheets ต้นทาง</button>
-          </div>
-        </div>
-
         <!-- รายชื่อนักเรียนในระบบ -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
             <div>
               <h3 style="margin-bottom:0.25rem;">👥 รายชื่อนักเรียนในระบบ (Student Roster)</h3>
               <span style="font-size:0.9rem; color:#64748b;">
-                ทั้งหมดในระบบ: <strong id="studentCountText" style="color:var(--primary); font-size:1.1rem;">0</strong> คน
+                อ่านได้จากชีต: <strong id="detectedSheetName" style="color:#0284c7;">-</strong> | 
+                จำนวนทั้งหมด: <strong id="studentCountText" style="color:var(--primary); font-size:1.1rem;">0</strong> คน
               </span>
             </div>
             <button class="btn btn-outline" style="font-size:0.85rem;" onclick="refreshStudentRoster()">
-              🔄 รีเฟรชรายชื่อจาก Google Sheets
+              🔄 ดึงรายชื่อสดจาก Google Sheets
             </button>
           </div>
 
@@ -268,6 +258,17 @@
 
           <div id="studentRosterContainer" style="overflow-x:auto; max-height:350px; overflow-y:auto;">
             <p style="color:#64748b;">กำลังโหลดรายชื่อนักเรียน...</p>
+          </div>
+        </div>
+
+        <!-- เครื่องมือครู -->
+        <div class="card">
+          <h3>📥 เครื่องมือจัดเตรียมแบบฟอร์ม</h3>
+          <p style="font-size:0.9rem; color:#64748b;">ดาวน์โหลดไฟล์เทมเพลตมาตรฐาน หรือเปิดฐานข้อมูล Google Sheets</p>
+          <div class="btn-group">
+            <button class="btn btn-outline" onclick="downloadExamTemplate()">📥 ดาวน์โหลดแบบฟอร์มข้อสอบ (.xlsx)</button>
+            <button class="btn btn-outline" onclick="downloadStudentTemplate()">📥 ดาวน์โหลดแบบฟอร์มรายชื่อ (.xlsx)</button>
+            <button class="btn btn-outline" onclick="openGoogleSheet()">📊 เปิด Google Sheets ต้นทาง</button>
           </div>
         </div>
 
@@ -360,9 +361,15 @@
         const res = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(r => r.json());
         if (res.status === 'success' && Array.isArray(res.data)) {
           studentsCache = res.data;
+          const detectedSpan = document.getElementById('detectedSheetName');
+          if (detectedSpan) detectedSpan.innerText = res.sheetName || 'Students';
           renderStudentRoster(studentsCache);
         } else {
-          console.warn('Backend response:', res);
+          console.warn('Backend response error:', res);
+          const container = document.getElementById('studentRosterContainer');
+          if (container) {
+            container.innerHTML = `<div class="notice-warn">⚠️ ไม่สามารถโหลดรายชื่อได้: ${escapeHtml(res.message || 'ไม่ทราบสาเหตุ')}</div>`;
+          }
         }
       } catch (err) {
         console.error('Failed to load students cache:', err);
@@ -392,9 +399,9 @@
 
       if (!list || !list.length) {
         container.innerHTML = `
-          <div style="padding:1rem; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px;">
-            <p>ยังไม่มีรายชื่อนักเรียนในระบบ หรือฐานข้อมูลยังไม่ได้ส่งรายชื่อมา</p>
-            <p style="font-size:0.85rem;">กรุณาตรวจสอบว่าใน Google Sheets มีแท็บชื่อ <strong>Students</strong> และหัวตารางเป็น <code>Student_ID</code>, <code>Full_Name</code>, <code>Class_Level</code></p>
+          <div style="padding:1.25rem; text-align:center; color:#64748b; background:#f8fafc; border-radius:8px; border:1px dashed #cbd5e1;">
+            <p style="font-weight:600; color:#475569; margin-bottom:0.25rem;">ยังไม่พบรายชื่อนักเรียนในชีต</p>
+            <p style="font-size:0.85rem; margin-top:0;">กรุณาตรวจสอบว่าใน Google Sheets มีแถวข้อมูลนักเรียน หรือกดปุ่ม <strong>"ดึงรายชื่อสดจาก Google Sheets"</strong> ด้านบน</p>
           </div>
         `;
         return;
@@ -443,7 +450,7 @@
 
     async function refreshStudentRoster() {
       const container = document.getElementById('studentRosterContainer');
-      container.innerHTML = '<p style="color:#64748b;">กำลังดึงรายชื่อล่าสุดจาก Google Sheets...</p>';
+      container.innerHTML = '<p style="color:#64748b;">⏳ กำลังดึงรายชื่อสดจาก Google Sheets...</p>';
       await loadStudentsCache();
     }
 
@@ -486,9 +493,9 @@
         debugNotice.innerHTML = `
           ❌ <strong>ไม่พบรหัส "${escapeHtml(sid)}" ในระบบ</strong><br>
           <span style="font-size:0.85rem;">
-            (ระบบโหลดรายชื่อมาแล้วทั้งหมด ${studentsCache.length} คน)<br>
-            • หากเพิ่งอัปโหลดใน Google Sheets กรุณาตรวจสอบว่าชื่อแท็บคือ <strong>Students</strong><br>
-            • หรือติดต่อคุณครูเพื่อตรวจสอบว่ารหัสในชีตตรงกันหรือไม่
+            (ระบบอ่านข้อมูลมาแล้วทั้งหมด ${studentsCache.length} คน)<br>
+            • กรุณาตรวจสอบว่าพิมพ์รหัสถูกต้อง และไม่มีช่องว่างแปลกปลอมในชีต<br>
+            • หรือเข้าสู่ระบบครูผู้สอนเพื่อกด "ดึงรายชื่อสดจาก Google Sheets"
           </span>
         `;
         return;
