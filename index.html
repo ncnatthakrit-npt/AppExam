@@ -86,13 +86,19 @@
     .rules-card { background: #fef2f2; border: 2px solid #f87171; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
     .rules-list { margin: 0.75rem 0 1.25rem 1.25rem; padding: 0; color: #7f1d1d; line-height: 1.7; font-size: 0.95rem; }
     .rules-list li { margin-bottom: 0.35rem; }
+
+    /* สไตล์สำหรับการ์ดสรุปผลการสอบ */
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; text-align: center; }
+    .stat-val { font-size: 1.8rem; font-weight: 700; color: var(--primary); margin-top: 0.25rem; }
+    .stat-label { font-size: 0.85rem; color: #64748b; font-weight: 600; }
   </style>
 </head>
 <body>
 
   <header>
     <h1>ระบบข้อสอบออนไลน์ (Online Examination)</h1>
-    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test พร้อม Anti-Cheat</p>
+    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test พร้อมระบบสรุปผลวิเคราะห์</p>
     <div class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('student')">👨‍🎓 สำหรับนักเรียน</button>
       <button class="nav-btn" onclick="switchTab('teacher')">👨‍🏫 สำหรับครูผู้สอน</button>
@@ -175,7 +181,7 @@
         </button>
       </div>
 
-      <!-- ขั้นที่ 3: การ์ดแจ้งเตือนและระเบียบการสอบก่อนเริ่มสอบจริง (ทั้งคอมและมือถือ) -->
+      <!-- ขั้นที่ 3: การ์ดแจ้งเตือนและระเบียบการสอบก่อนเริ่มสอบจริง -->
       <div id="examNoticeStep" class="card hidden" style="max-width:650px; margin:1.5rem auto;">
         <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
           <h2 style="color:#b91c1c; margin:0;">⚠️ ระเบียบและข้อตกลงในการทำข้อสอบ</h2>
@@ -190,7 +196,7 @@
             <li><strong>ห้ามสลับแท็บเบราว์เซอร์เด็ดขาด:</strong> ไม่ว่าจะเปิด Google, หาข้อมูล หรือคุยแชต</li>
             <li><strong>ห้ามย่อหน้าต่าง หรือเปิดโปรแกรมอื่น:</strong> เมาส์ต้องอยู่ในหน้าต่างทำข้อสอบตลอดเวลา</li>
             <li><strong>สำหรับผู้ใช้งานสมาร์ตโฟน:</strong> ห้ามสลับแอป ห้ามเลื่อนดูแถบแจ้งเตือน และห้ามรับสายโทรศัพท์ระหว่างสอบ</li>
-            <li><strong>🚨 หากตรวจพบการหลุดโฟกัสหรือสลับหน้าจอ:</strong> ระบบจะถือว่าการสอบเป็นโมฆะ คำตอบทั้งหมดจะถูกล้างทิ้ง และระบบจะ **รีเซ็ตส่งคุณกลับสู่หน้าแรกทันที** โดยไม่มีการผ่อนปรน</li>
+            <li><strong>🚨 หากตรวจพบการหลุดโฟกัสหรือสลับหน้าจอ:</strong> ระบบจะถือว่าการสอบเป็นโมฆะ คำตอบทั้งหมดจะถูกล้างทิ้ง และระบบจะ **รีเซ็ตส่งคุณกลับสู่หน้าแรกทันที**</li>
             <li>เมื่อหมดเวลาทำข้อสอบ ระบบจะบันทึกคะแนนและส่งคำตอบให้โดยอัตโนมัติ</li>
           </ul>
         </div>
@@ -237,7 +243,7 @@
         </button>
       </div>
 
-      <!-- ผลคะแนน -->
+      <!-- ผลคะแนนเดี่ยว + ปุ่มกดสรุปการทดสอบ -->
       <div id="examResult" class="card hidden" style="text-align:center;">
         <h2>🎉 บันทึกผลการทดสอบเรียบร้อยแล้ว</h2>
         <p style="font-size:1.1rem;">นักเรียน: <strong id="resName">-</strong> (รหัส: <span id="resId">-</span>)</p>
@@ -247,7 +253,111 @@
           <div style="font-size:3rem; font-weight:700; color:var(--primary);" id="resScore">0</div>
           <div style="font-size:0.95rem; color:#64748b;">จากคะแนนเต็ม <span id="resTotal">0</span> คะแนน</div>
         </div>
-        <button class="btn" onclick="resetToExamLogin()">🔄 กลับสู่หน้าหลัก</button>
+
+        <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
+          <button class="btn btn-primary" style="padding:0.75rem 1.5rem; font-size:1rem;" onclick="openStudentSummaryView()">
+            📊 ดูสรุปผลการทดสอบ (Summary Report)
+          </button>
+          <button class="btn btn-outline" style="padding:0.75rem 1.5rem; font-size:1rem;" onclick="resetToExamLogin()">
+            🔄 กลับสู่หน้าหลัก
+          </button>
+        </div>
+      </div>
+
+      <!-- ส่วนที่ 4: หน้าสรุปผลการทดสอบ (Student Summary Section) -->
+      <div id="studentSummarySection" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1.25rem;">
+          <div>
+            <h2 style="margin:0; color:var(--primary);">📊 สรุปผลการทดสอบและการประเมิน</h2>
+            <span style="font-size:0.9rem; color:#64748b;">นักเรียน: <strong id="sumStudentName">-</strong> (<span id="sumStudentId">-</span>)</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-outline" style="font-size:0.85rem;" onclick="fetchSummaryScoresData()">🔄 รีเฟรชข้อมูล</button>
+            <button class="btn btn-secondary" style="font-size:0.85rem;" onclick="closeStudentSummaryView()">⬅️ กลับหน้าผลคะแนน</button>
+          </div>
+        </div>
+
+        <!-- ตัวกรอง: เลือกวิชา, เลือกระดับชั้น, เลือกประเภทการสอบ -->
+        <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1.5rem;">
+          <div style="font-weight:700; margin-bottom:0.75rem; color:#334155;">🔍 กำหนดเงื่อนไขการดูสรุปผล:</div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1rem;">
+            <div>
+              <label style="font-size:0.85rem;">1. เลือกรายวิชา</label>
+              <select id="sumFilterSubject" onchange="renderFilteredSummary()">
+                <option value="">-- แสดงทุกวิชา --</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;">2. เลือกระดับชั้น</label>
+              <select id="sumFilterLevel" onchange="renderFilteredSummary()">
+                <option value="">-- แสดงทุกระดับชั้น --</option>
+                <option value="ปวช.1">ปวช.1</option>
+                <option value="ปวช.2">ปวช.2</option>
+                <option value="ปวช.3">ปวช.3</option>
+                <option value="ปวส.1">ปวส.1</option>
+                <option value="ปวส.2">ปวส.2</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.85rem;">3. เลือกประเภทการทดสอบ</label>
+              <select id="sumFilterTestType" onchange="renderFilteredSummary()">
+                <option value="">-- ทั้งหมด (Pre & Post) --</option>
+                <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
+                <option value="Post-test">แบบทดสอบหลังเรียน (Post-test)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- การ์ดแสดงสถิติสรุปภาพรวม -->
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">คะแนนเฉลี่ยของกลุ่ม</div>
+            <div class="stat-val" id="sumAvgScore">0.0</div>
+            <div style="font-size:0.75rem; color:#94a3b8;" id="sumAvgFull">จากคะแนนเต็ม -</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">คะแนนสูงสุด (Max)</div>
+            <div class="stat-val" style="color:#16a34a;" id="sumMaxScore">0</div>
+            <div style="font-size:0.75rem; color:#94a3b8;">คะแนน</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">คะแนนต่ำสุด (Min)</div>
+            <div class="stat-val" style="color:#ea580c;" id="sumMinScore">0</div>
+            <div style="font-size:0.75rem; color:#94a3b8;">คะแนน</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">จำนวนการสอบทั้งหมด</div>
+            <div class="stat-val" style="color:#0284c7;" id="sumTotalTakers">0</div>
+            <div style="font-size:0.75rem; color:#94a3b8;">ครั้ง</div>
+          </div>
+        </div>
+
+        <!-- ตารางรายละเอียดผลคะแนน -->
+        <div style="overflow-x:auto;">
+          <table id="summaryTable">
+            <thead>
+              <tr>
+                <th style="width:50px; text-align:center;">ที่</th>
+                <th>รหัสนักศึกษา</th>
+                <th>ชื่อ - นามสกุล</th>
+                <th style="text-align:center;">ระดับชั้น</th>
+                <th>รายวิชา</th>
+                <th style="text-align:center;">ประเภท</th>
+                <th style="text-align:center;">คะแนนที่ได้</th>
+                <th style="text-align:center;">คะแนนเต็ม</th>
+                <th style="text-align:center;">ร้อยละ (%)</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody">
+              <tr><td colspan="9" style="text-align:center; color:#64748b;">กำลังโหลดข้อมูลสรุป...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:1.5rem; text-align:center;">
+          <button class="btn btn-outline" onclick="resetToExamLogin()">🔄 เสร็จสิ้นและกลับสู่หน้าหลัก</button>
+        </div>
       </div>
 
     </div>
@@ -405,6 +515,7 @@
     let examTimerInterval = null;
     let secondsLeft = 0;
     let isExamActive = false; // สถานะกำลังสอบอยู่หรือไม่ สำหรับ Anti-cheat
+    let allScoresCache = []; // เก็บประวัติคะแนนสอบทั้งหมดเพื่อทำสรุปผล
 
     function switchTab(tab) {
       if (isExamActive) {
@@ -426,21 +537,18 @@
 
     // ================= ระบบ Anti-Cheat ตรวจจับการสลับหน้าจอ =================
     function setupAntiCheatProtection() {
-      // 1. ตรวจจับการสลับแท็บ / ย่อเบราว์เซอร์ / สลับแอปบนมือถือ
       document.addEventListener('visibilitychange', () => {
         if (isExamActive && document.visibilityState === 'hidden') {
           triggerAntiCheatReset('ตรวจพบการเปลี่ยนแท็บ หรือย่อหน้าจอเบราว์เซอร์');
         }
       });
 
-      // 2. ตรวจจับการคลิกออกนอกหน้าต่าง หรือเปิดแอปอื่นบนคอมพิวเตอร์
       window.addEventListener('blur', () => {
         if (isExamActive) {
           triggerAntiCheatReset('ตรวจพบการคลิกออกนอกหน้าต่างข้อสอบ หรือเปิดโปรแกรมอื่น');
         }
       });
 
-      // 3. ตรวจจับเหตุการณ์ pagehide (บนเบราว์เซอร์สมาร์ตโฟน)
       window.addEventListener('pagehide', () => {
         if (isExamActive) {
           triggerAntiCheatReset('ตรวจพบการออกจากหน้าจอข้อสอบบนอุปกรณ์มือถือ');
@@ -450,24 +558,21 @@
 
     function triggerAntiCheatReset(reason) {
       if (!isExamActive) return;
-      isExamActive = false; // หยุดโหมดสอบทันที
+      isExamActive = false;
 
       clearInterval(examTimerInterval);
       document.getElementById('timerBar').style.display = 'none';
 
-      // รีเซ็ตการ์ดหน้าจอ
       document.getElementById('examPaper').classList.add('hidden');
       document.getElementById('examNoticeStep').classList.add('hidden');
       document.getElementById('studentExamSelectStep').classList.add('hidden');
       document.getElementById('studentVerifyStep').classList.remove('hidden');
 
-      // ล้างข้อมูลคำตอบ
       document.getElementById('questionList').innerHTML = '';
       document.getElementById('studentIdInput').value = '';
       currentExamQuestions = [];
       currentStudentProfile = null;
 
-      // แจ้งเตือนนักเรียน
       alert(`🚨 การสอบถูกยกเลิกและรีเซ็ต!\n\nเหตุผล: ${reason}\n\nระบบไม่อนุญาตให้เปลี่ยนแท็บ หรือทำกิจกรรมอื่นในระหว่างสอบ ข้อมูลคำตอบทั้งหมดถูกล้างเรียบร้อยแล้ว กรุณาเข้าสู่ระบบเพื่อสอบใหม่อีกครั้ง`);
     }
 
@@ -617,6 +722,7 @@
 
     function resetStudentLogin() {
       document.getElementById('studentExamSelectStep').classList.add('hidden');
+      document.getElementById('studentSummarySection').classList.add('hidden');
       document.getElementById('studentVerifyStep').classList.remove('hidden');
       document.getElementById('studentIdInput').value = '';
       currentStudentProfile = null;
@@ -628,12 +734,10 @@
       return Math.max(10, calculated);
     }
 
-    // ================= ขั้นตอนการ์ดแจ้งเตือนก่อนสอบ =================
     async function showExamNoticeCard() {
       const subject = document.getElementById('studentSubjectSelect').value;
       if (!subject) { alert('กรุณาเลือกรายวิชาที่ต้องการสอบ'); return; }
 
-      const sid = currentStudentProfile.studentId;
       const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
       const testType = document.getElementById('testTypeSelect').value;
 
@@ -649,17 +753,14 @@
           currentExamQuestions = res.data;
           const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
 
-          // เติมข้อมูลลงในการ์ดแจ้งเตือน
           document.getElementById('noticeSubjectName').innerText = subject;
           document.getElementById('noticeTestType').innerText = testType;
           document.getElementById('noticeQuestionCount').innerText = currentExamQuestions.length;
           document.getElementById('noticeDurationText').innerText = autoDurationMin;
 
-          // รีเซ็ตการติ๊กยินยอม
           document.getElementById('acceptRulesCheck').checked = false;
           document.getElementById('finalStartBtn').disabled = true;
 
-          // สลับหน้าจอมาที่การ์ดแจ้งเตือน
           document.getElementById('studentExamSelectStep').classList.add('hidden');
           document.getElementById('examNoticeStep').classList.remove('hidden');
         } else {
@@ -709,7 +810,7 @@
         </div>
       `).join('');
 
-      isExamActive = true; // เปิดใช้งานระบบ Anti-Cheat เต็มรูปแบบ
+      isExamActive = true;
       startTimer(autoDurationMin, subject);
     }
 
@@ -746,7 +847,7 @@
       if (!isAuto) {
         if (!confirm('คุณต้องการส่งข้อสอบและบันทึกคะแนนใช่หรือไม่?')) return;
       }
-      isExamActive = false; // ปลดล็อกโหมด Anti-Cheat
+      isExamActive = false;
       clearInterval(examTimerInterval);
       document.getElementById('timerBar').style.display = 'none';
 
@@ -795,9 +896,147 @@
 
     function resetToExamLogin() {
       document.getElementById('examResult').classList.add('hidden');
+      document.getElementById('studentSummarySection').classList.add('hidden');
       document.getElementById('studentVerifyStep').classList.remove('hidden');
       document.getElementById('studentIdInput').value = '';
       currentStudentProfile = null;
+    }
+
+    // ================= ระบบสรุปผลการทดสอบ (Exam Summary System) =================
+    async function openStudentSummaryView() {
+      document.getElementById('examResult').classList.add('hidden');
+      document.getElementById('studentSummarySection').classList.remove('hidden');
+
+      if (currentStudentProfile) {
+        document.getElementById('sumStudentName').innerText = currentStudentProfile.name;
+        document.getElementById('sumStudentId').innerText = currentStudentProfile.studentId;
+      }
+
+      // กำหนดค่าเริ่มต้นตัวกรองตามข้อมูลที่เพิ่งสอบ
+      const currentSubj = document.getElementById('resSubject').innerText;
+      const currentLvl = document.getElementById('resLevel').innerText;
+      const currentTType = document.getElementById('resType').innerText;
+
+      await fetchSummaryScoresData();
+
+      // ตั้งค่าตัวกรองตามการสอบล่าสุด
+      if (currentSubj && currentSubj !== '-') {
+        const subjSelect = document.getElementById('sumFilterSubject');
+        for (let opt of subjSelect.options) {
+          if (opt.value === currentSubj) { subjSelect.value = currentSubj; break; }
+        }
+      }
+      if (currentLvl && currentLvl !== '-') {
+        document.getElementById('sumFilterLevel').value = currentLvl;
+      }
+      if (currentTType && currentTType !== '-') {
+        document.getElementById('sumFilterTestType').value = currentTType;
+      }
+
+      renderFilteredSummary();
+    }
+
+    function closeStudentSummaryView() {
+      document.getElementById('studentSummarySection').classList.add('hidden');
+      document.getElementById('examResult').classList.remove('hidden');
+    }
+
+    async function fetchSummaryScoresData() {
+      const tbody = document.getElementById('summaryTableBody');
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#64748b;">⏳ กำลังโหลดข้อมูลสรุปผลคะแนนสดจากระบบ...</td></tr>';
+
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
+        if (res.status === 'success' && Array.isArray(res.data)) {
+          allScoresCache = res.data;
+          populateSummarySubjectFilter(allScoresCache);
+          renderFilteredSummary();
+        } else {
+          tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#dc2626;">ไม่พบข้อมูลคะแนนในฐานข้อมูล</td></tr>';
+        }
+      } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#dc2626;">โหลดข้อมูลล้มเหลว: ' + escapeHtml(err.message) + '</td></tr>';
+      }
+    }
+
+    function populateSummarySubjectFilter(scores) {
+      const subjSelect = document.getElementById('sumFilterSubject');
+      const uniqueSubjects = [...new Set(scores.map(s => String(s.subject || '').trim()).filter(Boolean))];
+      
+      const currentVal = subjSelect.value;
+      subjSelect.innerHTML = '<option value="">-- แสดงทุกรายวิชา --</option>' + 
+        uniqueSubjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      
+      if (currentVal && uniqueSubjects.includes(currentVal)) {
+        subjSelect.value = currentVal;
+      }
+    }
+
+    function renderFilteredSummary() {
+      const filterSubj = (document.getElementById('sumFilterSubject').value || '').trim();
+      const filterLvl = (document.getElementById('sumFilterLevel').value || '').trim();
+      const filterTType = (document.getElementById('sumFilterTestType').value || '').trim();
+
+      const filtered = allScoresCache.filter(row => {
+        const matchSubj = !filterSubj || String(row.subject || '').trim() === filterSubj;
+        const matchLvl = !filterLvl || String(row.classLevel || '').trim() === filterLvl;
+        const matchTType = !filterTType || String(row.testType || '').trim() === filterTType;
+        return matchSubj && matchLvl && matchTType;
+      });
+
+      // คำนวณสถิติภาพรวม
+      const tbody = document.getElementById('summaryTableBody');
+      const totalTakers = filtered.length;
+      document.getElementById('sumTotalTakers').innerText = totalTakers;
+
+      if (totalTakers === 0) {
+        document.getElementById('sumAvgScore').innerText = '0.0';
+        document.getElementById('sumAvgFull').innerText = 'จากคะแนนเต็ม -';
+        document.getElementById('sumMaxScore').innerText = '0';
+        document.getElementById('sumMinScore').innerText = '0';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#64748b; padding:2rem;">ไม่พบข้อมูลการทดสอบที่ตรงกับเงื่อนไขที่เลือก</td></tr>';
+        return;
+      }
+
+      const numericScores = filtered.map(r => Number(r.score) || 0);
+      const totalPossible = filtered[0].total || 50;
+      const sum = numericScores.reduce((a, b) => a + b, 0);
+      const avg = (sum / totalTakers).toFixed(1);
+      const max = Math.max(...numericScores);
+      const min = Math.min(...numericScores);
+
+      document.getElementById('sumAvgScore').innerText = avg;
+      document.getElementById('sumAvgFull').innerText = `จากคะแนนเต็ม ${totalPossible}`;
+      document.getElementById('sumMaxScore').innerText = max;
+      document.getElementById('sumMinScore').innerText = min;
+
+      // สร้างตารางข้อมูล
+      const mySid = currentStudentProfile ? String(currentStudentProfile.studentId).trim() : '';
+
+      let html = '';
+      filtered.forEach((r, idx) => {
+        const scoreNum = Number(r.score) || 0;
+        const totalNum = Number(r.total) || 50;
+        const percent = ((scoreNum / totalNum) * 100).toFixed(1);
+        const isMe = mySid && String(r.studentId).trim() === mySid;
+        const rowStyle = isMe ? 'background-color: #ecfdf5; font-weight:600;' : '';
+
+        html += `
+          <tr style="${rowStyle}">
+            <td style="text-align:center; color:#64748b;">${idx + 1}</td>
+            <td><strong>${escapeHtml(r.studentId)}</strong> ${isMe ? '⭐ <span style="color:#059669; font-size:0.8rem;">(คุณ)</span>' : ''}</td>
+            <td>${escapeHtml(r.name)}</td>
+            <td style="text-align:center;"><span class="badge badge-level">${escapeHtml(r.classLevel || '-')}</span></td>
+            <td>${escapeHtml(r.subject)}</td>
+            <td style="text-align:center;"><span class="badge ${r.testType === 'Pre-test' ? 'badge-pre' : 'badge-post'}">${escapeHtml(r.testType)}</span></td>
+            <td style="text-align:center; font-size:1.05rem; color:var(--primary); font-weight:700;">${scoreNum}</td>
+            <td style="text-align:center; color:#64748b;">${totalNum}</td>
+            <td style="text-align:center; font-weight:600; color:${percent >= 60 ? '#16a34a' : '#dc2626'};">${percent}%</td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = html;
     }
 
     function escapeHtml(str) {
