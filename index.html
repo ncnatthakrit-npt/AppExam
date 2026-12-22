@@ -335,7 +335,8 @@
   </div>
 
   <script>
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8R-4l38yI2hlG_P-d0BkdcnmYCjlVJXU4pYUxIYKVZ5Wmg24BLnqX2SNgi84n7kkkjw/exec";
+    // URL Web App ตัวล่าสุดที่อัปเดตแล้ว
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycby1MSt0RUH2rA39A8z6vseyMfiCdPwLq-_oXO680-boKO0-90ReTjMx-tGTSirs_cQSyA/exec";
 
     let studentsCache = [];
     let currentStudentProfile = null;
@@ -358,7 +359,7 @@
 
     async function loadStudentsCache() {
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(r => r.json());
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(r => r.json());
         if (res.status === 'success' && Array.isArray(res.data)) {
           studentsCache = res.data;
           const detectedSpan = document.getElementById('detectedSheetName');
@@ -378,7 +379,7 @@
 
     async function loadTeacherSubjectList() {
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?op=getAvailableSubjects").then(r => r.json());
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getAvailableSubjects&op=getAvailableSubjects").then(r => r.json());
         if (res.status === 'success' && Array.isArray(res.data)) {
           const datalist = document.getElementById('subjectDataList');
           if (datalist) {
@@ -454,7 +455,6 @@
       await loadStudentsCache();
     }
 
-    // ฟังก์ชันตรวจสอบรหัสนักศึกษา (Smart Lookup)
     async function verifyStudentId() {
       const rawInput = document.getElementById('studentIdInput').value;
       const sid = String(rawInput || '').trim();
@@ -471,7 +471,7 @@
       verifyBtn.innerText = '⏳ กำลังตรวจสอบรหัสในฐานข้อมูล...';
 
       try {
-        const r = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(res => res.json());
+        const r = await fetch(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(res => res.json());
         if (r.status === 'success' && Array.isArray(r.data)) {
           studentsCache = r.data;
         }
@@ -512,13 +512,12 @@
       document.getElementById('studentExamSelectStep').classList.remove('hidden');
     }
 
-    // ดึงเฉพาะวิชาที่อัปโหลดจริงในชีต Exams
     async function loadAvailableSubjectsForStudent(studentLevel) {
       const select = document.getElementById('studentSubjectSelect');
       select.innerHTML = '<option value="">⏳ กำลังโหลดวิชาที่เปิดสอบ...</option>';
 
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getAvailableSubjects&op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
 
         if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
           select.innerHTML = '<option value="">-- กรุณาเลือกรายวิชา --</option>' + 
@@ -562,7 +561,7 @@
       btn.innerText = 'กำลังดึงข้อสอบ...';
 
       try {
-        const url = `${GOOGLE_SCRIPT_URL}?op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
+        const url = `${GOOGLE_SCRIPT_URL}?action=getExams&op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
         const res = await fetch(url).then(r => r.json());
 
         if (res.status === 'success' && res.data && res.data.length > 0) {
@@ -788,7 +787,7 @@
       const container = document.getElementById('scoreReportContent');
       container.innerHTML = '<p>กำลังโหลดรายงาน...</p>';
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?op=getScores").then(r => r.json());
+        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
         if (!res.data || !res.data.length) {
           container.innerHTML = '<p>ยังไม่มีข้อมูลคะแนนสอบในระบบ</p>';
           return;
