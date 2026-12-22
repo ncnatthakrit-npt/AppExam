@@ -74,6 +74,7 @@
 
     .hidden { display: none !important; }
     .notice { padding: 0.75rem 1rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid var(--primary); margin-bottom: 1rem; font-size: 0.9rem; }
+    .student-badge-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; }
   </style>
 </head>
 <body>
@@ -102,7 +103,7 @@
       <div id="examLoginForm" class="card">
         <h2>📝 เข้าทำแบบทดสอบ</h2>
         <div class="notice">
-          💡 กรุณาเลือกวิชา และกรอกรหัสนักศึกษา ระบบจะดึงชื่อของคุณพร้อมคำนวณเวลาสอบมาตรฐานตามจำนวนข้อโดยอัตโนมัติ
+          💡 กรุณาเลือกวิชาและกรอกรหัสนักศึกษา ระบบจะตรวจสอบสิทธิ์รายชื่อและระดับชั้นที่ได้รับอนุญาตให้สอบโดยอัตโนมัติ
         </div>
 
         <div class="form-group">
@@ -116,19 +117,7 @@
         </div>
 
         <div class="form-group">
-          <label>2. เลือกระดับชั้น</label>
-          <select id="studentLevelSelect">
-            <option value="ทุกระดับชั้น">ทุกระดับชั้น</option>
-            <option value="ปวช.1">ปวช.1</option>
-            <option value="ปวช.2">ปวช.2</option>
-            <option value="ปวช.3">ปวช.3</option>
-            <option value="ปวส.1">ปวส.1</option>
-            <option value="ปวส.2">ปวส.2</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>3. ประเภทการทดสอบ</label>
+          <label>2. ประเภทการทดสอบ</label>
           <select id="testTypeSelect">
             <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
             <option value="Post-test">แบบทดสอบหลังเรียน (Post-test)</option>
@@ -136,16 +125,18 @@
         </div>
 
         <div class="form-group">
-          <label>4. รหัสนักศึกษา</label>
-          <input type="text" id="studentIdInput" placeholder="เช่น 66209010001" oninput="autoFetchStudentName()">
+          <label>3. รหัสนักศึกษา</label>
+          <input type="text" id="studentIdInput" placeholder="พิมพ์รหัสนักศึกษา เช่น 66209010001" oninput="autoFetchStudentProfile()">
         </div>
 
-        <div class="form-group">
-          <label>ชื่อ-นามสกุล นักศึกษา</label>
-          <input type="text" id="studentNameInput" placeholder="พิมพ์รหัสเพื่อดึงชื่ออัตโนมัติ หรือพิมพ์เอง">
+        <!-- กล่องแสดงชื่อและระดับชั้นที่ดึงจากระบบอัตโนมัติ -->
+        <div id="studentProfileBox" class="student-badge-box hidden">
+          <div style="font-weight:700; color:#065f46; margin-bottom:0.25rem;">✅ ยืนยันข้อมูลนักเรียนในระบบ:</div>
+          <div style="font-size:1.05rem; color:#047857;">ชื่อ-สกุล: <strong id="verifiedStudentName">-</strong></div>
+          <div style="font-size:0.95rem; color:#065f46;">ระดับชั้นของคุณ: <strong id="verifiedStudentLevel">-</strong> (กำหนดสิทธิ์ข้อสอบอัตโนมัติ)</div>
         </div>
 
-        <button class="btn btn-success" style="width:100%; padding:0.85rem; font-size:1.1rem;" onclick="startExam()">
+        <button id="startExamBtn" class="btn btn-success" style="width:100%; padding:0.85rem; font-size:1.1rem;" onclick="startExam()">
           🚀 เริ่มทำแบบทดสอบ
         </button>
       </div>
@@ -174,7 +165,7 @@
       <div id="examResult" class="card hidden" style="text-align:center;">
         <h2>🎉 บันทึกผลการทดสอบเรียบร้อยแล้ว</h2>
         <p style="font-size:1.1rem;">นักเรียน: <strong id="resName">-</strong> (รหัส: <span id="resId">-</span>)</p>
-        <p>วิชา: <strong id="resSubject">-</strong> (<span id="resType">-</span>)</p>
+        <p>ระดับชั้น: <strong id="resLevel">-</strong> | วิชา: <strong id="resSubject">-</strong> (<span id="resType">-</span>)</p>
         <div style="background:#f1f5f9; border-radius:12px; padding:1.5rem; max-width:320px; margin:1.5rem auto;">
           <div style="font-size:0.9rem; color:#64748b;">คะแนนที่ได้</div>
           <div style="font-size:3rem; font-weight:700; color:var(--primary);" id="resScore">0</div>
@@ -230,14 +221,14 @@
               </select>
             </div>
             <div class="form-group">
-              <label>กำหนดระดับชั้นของข้อสอบ</label>
+              <label>กำหนดระดับชั้นที่สามารถสอบชุดนี้ได้</label>
               <select id="uploadExamLevel">
-                <option value="ทุกระดับชั้น">ทุกระดับชั้น</option>
-                <option value="ปวช.1">ปวช.1</option>
-                <option value="ปวช.2">ปวช.2</option>
-                <option value="ปวช.3">ปวช.3</option>
-                <option value="ปวส.1">ปวส.1</option>
-                <option value="ปวส.2">ปวส.2</option>
+                <option value="ทุกระดับชั้น">ทุกระดับชั้น (ทำได้ทั้งหมด)</option>
+                <option value="ปวช.1">ปวช.1 เท่านั้น</option>
+                <option value="ปวช.2">ปวช.2 เท่านั้น</option>
+                <option value="ปวช.3">ปวช.3 เท่านั้น</option>
+                <option value="ปวส.1">ปวส.1 เท่านั้น</option>
+                <option value="ปวส.2">ปวส.2 เท่านั้น</option>
               </select>
             </div>
           </div>
@@ -248,7 +239,7 @@
           </div>
 
           <div class="form-group">
-            <label><input type="checkbox" id="clearOldExams"> ลบข้อสอบเก่าทั้งหมดก่อนอัปโหลดใหม่ (หากไม่ติ๊กจะเป็นการเพิ่มต่อท้าย)</label>
+            <label><input type="checkbox" id="clearOldExams"> ลบข้อสอบวิชานี้ของเดิมก่อนอัปโหลดใหม่ (หากไม่ติ๊กจะเป็นการเพิ่มต่อท้าย)</label>
           </div>
 
           <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
@@ -286,6 +277,7 @@
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8R-4l38yI2hlG_P-d0BkdcnmYCjlVJXU4pYUxIYKVZ5Wmg24BLnqX2SNgi84n7kkkjw/exec";
 
     let studentsCache = [];
+    let currentStudentProfile = null;
     let currentExamQuestions = [];
     let examTimerInterval = null;
     let secondsLeft = 0;
@@ -298,28 +290,38 @@
       document.getElementById('teacherSection').classList.toggle('hidden', tab !== 'teacher');
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', loadStudentsCache);
+
+    function loadStudentsCache() {
       fetch(GOOGLE_SCRIPT_URL + "?op=getStudents")
         .then(res => res.json())
         .then(res => { if (res.status === 'success') studentsCache = res.data; })
         .catch(err => console.log('Students cache notice:', err));
-    });
+    }
 
-    function autoFetchStudentName() {
+    // ดึงชื่อและระดับชั้นอัตโนมัติเมื่อพิมพ์รหัสนักศึกษา
+    function autoFetchStudentProfile() {
       const sid = document.getElementById('studentIdInput').value.trim();
-      const match = studentsCache.find(s => s.studentId === sid);
+      const profileBox = document.getElementById('studentProfileBox');
+
+      if (!sid) {
+        profileBox.classList.add('hidden');
+        currentStudentProfile = null;
+        return;
+      }
+
+      const match = studentsCache.find(s => String(s.studentId).trim() === sid);
       if (match) {
-        document.getElementById('studentNameInput').value = match.name;
-        if (match.classLevel) document.getElementById('studentLevelSelect').value = match.classLevel;
+        currentStudentProfile = match;
+        document.getElementById('verifiedStudentName').innerText = match.name;
+        document.getElementById('verifiedStudentLevel').innerText = match.classLevel || 'ไม่ระบุ';
+        profileBox.classList.remove('hidden');
+      } else {
+        currentStudentProfile = null;
+        profileBox.classList.add('hidden');
       }
     }
 
-    /**
-     * คำนวณเวลาสอบอัตโนมัติตามมาตรฐานการวัดผล:
-     * - เฉลี่ย ~1.15 นาทีต่อข้อ
-     * - ขั้นต่ำ 10 นาที
-     * - ตัวอย่าง: 40 ข้อ = 46 นาที (ปัดเป็น 45-50 นาทีตามสูตร), 20 ข้อ = 23 นาที
-     */
     function calculateAutoDuration(totalQuestions) {
       if (!totalQuestions || totalQuestions <= 0) return 15;
       const calculated = Math.ceil(totalQuestions * 1.15);
@@ -328,32 +330,36 @@
 
     async function startExam() {
       const subject = document.getElementById('studentSubjectSelect').value;
-      const level = document.getElementById('studentLevelSelect').value;
       const sid = document.getElementById('studentIdInput').value.trim();
-      const name = document.getElementById('studentNameInput').value.trim();
 
-      if (!sid || !name) {
-        alert('กรุณากรอกรหัสนักศึกษาและชื่อ-นามสกุลให้ครบถ้วน');
+      if (!sid) {
+        alert('กรุณากรอกรหัสนักศึกษา');
         return;
       }
 
-      const btn = event.target;
+      if (!currentStudentProfile) {
+        alert(`ไม่พบรหัสนักศึกษา "${sid}" ในฐานข้อมูลรายชื่อ\nกรุณาตรวจสอบรหัส หรือติดต่อครูผู้สอนเพื่อลงทะเบียนรายชื่อก่อน`);
+        return;
+      }
+
+      const studentName = currentStudentProfile.name;
+      const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
+
+      const btn = document.getElementById('startExamBtn');
       btn.disabled = true;
-      btn.innerText = 'กำลังดึงข้อสอบและคำนวณเวลา...';
+      btn.innerText = 'กำลังตรวจสอบสิทธิ์และดึงข้อสอบ...';
 
       try {
-        const url = `${GOOGLE_SCRIPT_URL}?op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(level)}`;
+        // ส่งระดับชั้นของนักเรียนไปดึงข้อสอบที่ตรงกับที่ครูกำหนดไว้
+        const url = `${GOOGLE_SCRIPT_URL}?op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
         const res = await fetch(url).then(r => r.json());
 
         if (res.status === 'success' && res.data && res.data.length > 0) {
           currentExamQuestions = res.data;
-          
-          // คำนวณเวลาสอบอัตโนมัติตามมาตรฐาน
           const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
-          
-          renderExamPaper(subject, sid, name, autoDurationMin);
+          renderExamPaper(subject, sid, studentName, studentLevel, autoDurationMin);
         } else {
-          alert(`ไม่พบข้อสอบสำหรับวิชา "${subject}" ในระบบ\nกรุณาติดต่อครูผู้สอนเพื่ออัปโหลดข้อสอบ`);
+          alert(`ไม่พบข้อสอบวิชา "${subject}" สำหรับระดับชั้น "${studentLevel}" ของคุณ\n(ข้อสอบอาจกำหนดให้ระดับชั้นอื่น หรือครูยังไม่ได้อัปโหลดข้อสอบชุดนี้)`);
         }
       } catch (err) {
         alert('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล: ' + err.message);
@@ -363,14 +369,14 @@
       }
     }
 
-    function renderExamPaper(subject, sid, name, durationMin) {
+    function renderExamPaper(subject, sid, name, level, durationMin) {
       document.getElementById('examLoginForm').classList.add('hidden');
       document.getElementById('examPaper').classList.remove('hidden');
 
       document.getElementById('paperSubjectTitle').innerText = 'วิชา: ' + subject;
-      document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${name} (รหัส: ${sid})`;
+      document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${name} (รหัส: ${sid} | ${level})`;
       document.getElementById('paperQuestionCount').innerText = `${currentExamQuestions.length} ข้อ`;
-      document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${durationMin} นาที (ระบบกำหนดอัตโนมัติ)`;
+      document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${durationMin} นาที`;
 
       const list = document.getElementById('questionList');
       list.innerHTML = currentExamQuestions.map((q, idx) => `
@@ -428,8 +434,9 @@
         if (selected && selected.value === q.key) score++;
       });
 
-      const sid = document.getElementById('studentIdInput').value.trim();
-      const name = document.getElementById('studentNameInput').value.trim();
+      const sid = currentStudentProfile.studentId;
+      const name = currentStudentProfile.name;
+      const level = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
       const subject = document.getElementById('studentSubjectSelect').value;
       const testType = document.getElementById('testTypeSelect').value;
 
@@ -441,6 +448,7 @@
             action: 'saveScore',
             studentId: sid,
             name: name,
+            classLevel: level,
             subject: subject,
             testType: testType,
             score: score,
@@ -453,6 +461,7 @@
 
         document.getElementById('resName').innerText = name;
         document.getElementById('resId').innerText = sid;
+        document.getElementById('resLevel').innerText = level;
         document.getElementById('resSubject').innerText = subject;
         document.getElementById('resType').innerText = testType;
         document.getElementById('resScore').innerText = score;
@@ -465,6 +474,9 @@
     function resetToExamLogin() {
       document.getElementById('examResult').classList.add('hidden');
       document.getElementById('examLoginForm').classList.remove('hidden');
+      document.getElementById('studentIdInput').value = '';
+      document.getElementById('studentProfileBox').classList.add('hidden');
+      currentStudentProfile = null;
     }
 
     function escapeHtml(str) {
@@ -519,7 +531,7 @@
           }).then(r => r.json());
 
           if (res.status === 'success') {
-            alert(`อัปโหลดข้อสอบวิชา "${subject}" สำเร็จ ${res.inserted} ข้อ`);
+            alert(`อัปโหลดข้อสอบวิชา "${subject}" (ระดับชั้น: ${level}) สำเร็จ ${res.inserted} ข้อ`);
             fileInput.value = '';
           } else {
             alert('เกิดข้อผิดพลาด: ' + res.message);
@@ -549,6 +561,7 @@
           if (res.status === 'success') {
             alert(`บันทึกรายชื่อสำเร็จ: เพิ่มใหม่ ${res.added} คน, อัปเดตข้อมูลเดิม ${res.updated} คน`);
             fileInput.value = '';
+            loadStudentsCache(); // โหลดแคชรายชื่อใหม่ทันที
           }
         } catch (err) { alert('อัปโหลดล้มเหลว: ' + err.message); }
       };
@@ -565,9 +578,9 @@
           return;
         }
 
-        let html = `<table><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>วิชา</th><th>ประเภท</th><th>คะแนน</th><th>เต็ม</th></tr></thead><tbody>`;
+        let html = `<table><thead><tr><th>เวลา</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>ระดับ</th><th>วิชา</th><th>ประเภท</th><th>คะแนน</th><th>เต็ม</th></tr></thead><tbody>`;
         res.data.forEach(s => {
-          html += `<tr><td>${s.timestamp}</td><td>${s.studentId}</td><td>${s.name}</td><td>${s.subject}</td><td><span class="badge ${s.testType === 'Pre-test'?'badge-pre':'badge-post'}">${s.testType}</span></td><td><strong>${s.score}</strong></td><td>${s.total}</td></tr>`;
+          html += `<tr><td>${s.timestamp}</td><td>${s.studentId}</td><td>${s.name}</td><td>${s.classLevel || '-'}</td><td>${s.subject}</td><td><span class="badge ${s.testType === 'Pre-test'?'badge-pre':'badge-post'}">${s.testType}</span></td><td><strong>${s.score}</strong></td><td>${s.total}</td></tr>`;
         });
         html += '</tbody></table>';
         container.innerHTML = html;
