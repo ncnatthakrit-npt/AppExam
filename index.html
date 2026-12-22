@@ -26,11 +26,11 @@
     .nav-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: white; padding: 0.5rem 1.25rem; border-radius: 9999px; cursor: pointer; font-size: 0.95rem; font-weight: 600; transition: all 0.2s; }
     .nav-btn.active, .nav-btn:hover { background: white; color: var(--primary); }
 
-    /* แถบจับเวลาด้านบน */
+    /* แถบจับเวลาด้านบน Sticky */
     #timerBar {
       position: sticky; top: 0; z-index: 50;
       background: #1e293b; color: white;
-      padding: 0.6rem 1rem; display: none;
+      padding: 0.65rem 1rem; display: none;
       justify-content: space-between; align-items: center;
       box-shadow: 0 4px 6px -1px rgba(0,0,0,0.15);
       font-weight: 600;
@@ -58,7 +58,7 @@
     .btn-group { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
 
     .q-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 1.25rem; margin-bottom: 1.25rem; }
-    .q-title { font-weight: 700; margin-bottom: 0.75rem; font-size: 1.05rem; }
+    .q-title { font-weight: 700; margin-bottom: 0.75rem; font-size: 1.05rem; line-height: 1.5; }
     .choice-label { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 6px; cursor: pointer; margin-bottom: 0.35rem; transition: background 0.15s; }
     .choice-label:hover { background: #e2e8f0; }
     .choice-label input { margin-top: 0.3rem; }
@@ -70,6 +70,7 @@
     .badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 600; }
     .badge-pre { background: #e0f2fe; color: #0369a1; }
     .badge-post { background: #dcfce7; color: #15803d; }
+    .badge-time { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
 
     .hidden { display: none !important; }
     .notice { padding: 0.75rem 1rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid var(--primary); margin-bottom: 1rem; font-size: 0.9rem; }
@@ -89,7 +90,7 @@
   <!-- Sticky Timer Bar -->
   <div id="timerBar">
     <span id="timerSubjectText">วิชา: -</span>
-    <span>⏳ เวลาคงเหลือ: <span id="timeRemaining">45:00</span> นาที</span>
+    <span>⏳ เวลาคงเหลือ: <span id="timeRemaining">--:--</span> นาที</span>
     <button class="btn btn-secondary" style="padding:0.25rem 0.75rem; font-size:0.8rem;" onclick="submitExam()">ส่งข้อสอบ</button>
   </div>
 
@@ -101,7 +102,7 @@
       <div id="examLoginForm" class="card">
         <h2>📝 เข้าทำแบบทดสอบ</h2>
         <div class="notice">
-          💡 กรุณาเลือกรายวิชา และกรอกรหัสนักศึกษา ระบบจะดึงชื่อของคุณขึ้นมาโดยอัตโนมัติ
+          💡 กรุณาเลือกวิชา และกรอกรหัสนักศึกษา ระบบจะดึงชื่อของคุณพร้อมคำนวณเวลาสอบมาตรฐานตามจำนวนข้อโดยอัตโนมัติ
         </div>
 
         <div class="form-group">
@@ -135,18 +136,7 @@
         </div>
 
         <div class="form-group">
-          <label>4. กำหนดเวลาในการทำข้อสอบ</label>
-          <select id="examDurationSelect">
-            <option value="45" selected>45 นาที (แนะนำสำหรับ 40 ข้อ)</option>
-            <option value="40">40 นาที (Speed Test: 1 นาที/ข้อ)</option>
-            <option value="50">50 นาที (มาตรฐานรวมตรวจทาน)</option>
-            <option value="60">60 นาที (1 ชั่วโมงเต็ม)</option>
-            <option value="20">20 นาที (สำหรับทดสอบสั้น 10-20 ข้อ)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>5. รหัสนักศึกษา</label>
+          <label>4. รหัสนักศึกษา</label>
           <input type="text" id="studentIdInput" placeholder="เช่น 66209010001" oninput="autoFetchStudentName()">
         </div>
 
@@ -162,12 +152,15 @@
 
       <!-- กระดาษคำถามข้อสอบ -->
       <div id="examPaper" class="card hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
           <div>
             <h2 id="paperSubjectTitle" style="margin-bottom:0.25rem;">วิชา: -</h2>
             <span id="paperStudentInfo" style="color:#64748b;">นักเรียน: -</span>
           </div>
-          <span id="paperQuestionCount" class="badge badge-pre" style="font-size:0.9rem;">40 ข้อ</span>
+          <div style="display:flex; gap:0.5rem;">
+            <span id="paperQuestionCount" class="badge badge-pre" style="font-size:0.9rem;">-- ข้อ</span>
+            <span id="paperDurationBadge" class="badge badge-time" style="font-size:0.9rem;">⏱️ เวลา -- นาที</span>
+          </div>
         </div>
 
         <div id="questionList"></div>
@@ -321,12 +314,23 @@
       }
     }
 
+    /**
+     * คำนวณเวลาสอบอัตโนมัติตามมาตรฐานการวัดผล:
+     * - เฉลี่ย ~1.15 นาทีต่อข้อ
+     * - ขั้นต่ำ 10 นาที
+     * - ตัวอย่าง: 40 ข้อ = 46 นาที (ปัดเป็น 45-50 นาทีตามสูตร), 20 ข้อ = 23 นาที
+     */
+    function calculateAutoDuration(totalQuestions) {
+      if (!totalQuestions || totalQuestions <= 0) return 15;
+      const calculated = Math.ceil(totalQuestions * 1.15);
+      return Math.max(10, calculated);
+    }
+
     async function startExam() {
       const subject = document.getElementById('studentSubjectSelect').value;
       const level = document.getElementById('studentLevelSelect').value;
       const sid = document.getElementById('studentIdInput').value.trim();
       const name = document.getElementById('studentNameInput').value.trim();
-      const durationMin = parseInt(document.getElementById('examDurationSelect').value, 10) || 45;
 
       if (!sid || !name) {
         alert('กรุณากรอกรหัสนักศึกษาและชื่อ-นามสกุลให้ครบถ้วน');
@@ -335,7 +339,7 @@
 
       const btn = event.target;
       btn.disabled = true;
-      btn.innerText = 'กำลังดึงข้อสอบ...';
+      btn.innerText = 'กำลังดึงข้อสอบและคำนวณเวลา...';
 
       try {
         const url = `${GOOGLE_SCRIPT_URL}?op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(level)}`;
@@ -343,7 +347,11 @@
 
         if (res.status === 'success' && res.data && res.data.length > 0) {
           currentExamQuestions = res.data;
-          renderExamPaper(subject, sid, name, durationMin);
+          
+          // คำนวณเวลาสอบอัตโนมัติตามมาตรฐาน
+          const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
+          
+          renderExamPaper(subject, sid, name, autoDurationMin);
         } else {
           alert(`ไม่พบข้อสอบสำหรับวิชา "${subject}" ในระบบ\nกรุณาติดต่อครูผู้สอนเพื่ออัปโหลดข้อสอบ`);
         }
@@ -362,6 +370,7 @@
       document.getElementById('paperSubjectTitle').innerText = 'วิชา: ' + subject;
       document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${name} (รหัส: ${sid})`;
       document.getElementById('paperQuestionCount').innerText = `${currentExamQuestions.length} ข้อ`;
+      document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${durationMin} นาที (ระบบกำหนดอัตโนมัติ)`;
 
       const list = document.getElementById('questionList');
       list.innerHTML = currentExamQuestions.map((q, idx) => `
