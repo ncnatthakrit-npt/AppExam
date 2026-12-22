@@ -74,7 +74,7 @@
 
     .hidden { display: none !important; }
     .notice { padding: 0.75rem 1rem; border-radius: 8px; background: #eff6ff; border-left: 4px solid var(--primary); margin-bottom: 1rem; font-size: 0.9rem; }
-    .student-badge-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 0.85rem 1rem; margin-bottom: 1.25rem; }
+    .student-badge-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; }
   </style>
 </head>
 <body>
@@ -100,19 +100,52 @@
     <!-- ================= 1. โหมดนักเรียน ================= -->
     <div id="studentSection">
 
-      <div id="examLoginForm" class="card">
-        <h2>📝 เข้าทำแบบทดสอบ</h2>
-        <div class="notice">
-          💡 กรุณาเลือกวิชาและกรอกรหัสนักศึกษา ระบบจะตรวจสอบสิทธิ์รายชื่อและระดับชั้นที่ได้รับอนุญาตให้สอบโดยอัตโนมัติ
-        </div>
+      <!-- ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา -->
+      <div id="studentVerifyStep" class="card" style="max-width:480px; margin:1.5rem auto;">
+        <h2>🔑 กรอกรหัสนักศึกษา</h2>
+        <p style="color:#64748b; font-size:0.95rem; margin-bottom:1.25rem;">
+          กรุณากรอกรหัสนักศึกษาของคุณเพื่อตรวจสอบสิทธิ์และดึงแบบทดสอบประจำระดับชั้น
+        </p>
 
         <div class="form-group">
-          <label>1. เลือกรายวิชาที่ต้องการสอบ</label>
+          <label>รหัสนักศึกษา</label>
+          <input type="text" id="studentIdInput" placeholder="พิมพ์รหัสนักศึกษา เช่น 66209010001" onkeydown="if(event.key==='Enter') verifyStudentId()">
+        </div>
+
+        <button id="verifyBtn" class="btn" style="width:100%; padding:0.8rem; font-size:1.05rem;" onclick="verifyStudentId()">
+          🔍 ยืนยันตัวตนเข้าระบบ
+        </button>
+      </div>
+
+      <!-- ขั้นที่ 2: หน้าเลือกทำแบบทดสอบ (แสดงเฉพาะข้อสอบของระดับชั้นตนเอง) -->
+      <div id="studentExamSelectStep" class="card hidden" style="max-width:620px; margin:1.5rem auto;">
+        
+        <div class="student-badge-box">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div style="font-weight:700; color:#065f46; font-size:1.1rem; margin-bottom:0.25rem;">
+                👨‍🎓 ข้อมูลนักศึกษา
+              </div>
+              <div style="font-size:1.05rem; color:#047857;">ชื่อ-สกุล: <strong id="verifiedStudentName">-</strong></div>
+              <div style="font-size:0.95rem; color:#065f46;">
+                รหัส: <span id="verifiedStudentId">-</span> | ระดับชั้น: <strong id="verifiedStudentLevel">-</strong>
+              </div>
+            </div>
+            <button class="btn btn-outline" style="font-size:0.8rem; padding:0.3rem 0.6rem;" onclick="resetStudentLogin()">
+              🔄 เปลี่ยนรหัส
+            </button>
+          </div>
+        </div>
+
+        <h3>📝 เลือกแบบทดสอบที่ต้องการทำ</h3>
+        <p style="color:#64748b; font-size:0.9rem;">
+          ระบบจะแสดงเฉพาะแบบทดสอบที่ครูผู้สอนเปิดให้ระดับชั้นของคุณสอบเท่านั้น
+        </p>
+
+        <div class="form-group">
+          <label>1. รายวิชาที่เปิดสอบสำหรับระดับชั้นของคุณ</label>
           <select id="studentSubjectSelect">
-            <option value="การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน">การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน (Basic UI Design)</option>
-            <option value="การสร้างสรรค์วิดีโอคอนเทนต์">การสร้างสรรค์วิดีโอคอนเทนต์ (Video Content Creation)</option>
-            <option value="คอมพิวเตอร์กราฟิก">คอมพิวเตอร์กราฟิก (Computer Graphics)</option>
-            <option value="ทั่วไป">รายวิชาทั่วไป / ข้อสอบรวม</option>
+            <option value="">-- กำลังค้นหารายวิชาที่เปิดสอบ... --</option>
           </select>
         </div>
 
@@ -124,19 +157,7 @@
           </select>
         </div>
 
-        <div class="form-group">
-          <label>3. รหัสนักศึกษา</label>
-          <input type="text" id="studentIdInput" placeholder="พิมพ์รหัสนักศึกษา เช่น 66209010001" oninput="autoFetchStudentProfile()">
-        </div>
-
-        <!-- กล่องแสดงชื่อและระดับชั้นที่ดึงจากระบบอัตโนมัติ -->
-        <div id="studentProfileBox" class="student-badge-box hidden">
-          <div style="font-weight:700; color:#065f46; margin-bottom:0.25rem;">✅ ยืนยันข้อมูลนักเรียนในระบบ:</div>
-          <div style="font-size:1.05rem; color:#047857;">ชื่อ-สกุล: <strong id="verifiedStudentName">-</strong></div>
-          <div style="font-size:0.95rem; color:#065f46;">ระดับชั้นของคุณ: <strong id="verifiedStudentLevel">-</strong> (กำหนดสิทธิ์ข้อสอบอัตโนมัติ)</div>
-        </div>
-
-        <button id="startExamBtn" class="btn btn-success" style="width:100%; padding:0.85rem; font-size:1.1rem;" onclick="startExam()">
+        <button id="startExamBtn" class="btn btn-success" style="width:100%; padding:0.85rem; font-size:1.1rem; margin-top:0.5rem;" onclick="startExam()">
           🚀 เริ่มทำแบบทดสอบ
         </button>
       </div>
@@ -299,27 +320,84 @@
         .catch(err => console.log('Students cache notice:', err));
     }
 
-    // ดึงชื่อและระดับชั้นอัตโนมัติเมื่อพิมพ์รหัสนักศึกษา
-    function autoFetchStudentProfile() {
+    // ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา และกรองวิชาตามระดับชั้น
+    async function verifyStudentId() {
       const sid = document.getElementById('studentIdInput').value.trim();
-      const profileBox = document.getElementById('studentProfileBox');
-
       if (!sid) {
-        profileBox.classList.add('hidden');
-        currentStudentProfile = null;
+        alert('กรุณากรอกรหัสนักศึกษา');
         return;
       }
 
-      const match = studentsCache.find(s => String(s.studentId).trim() === sid);
-      if (match) {
-        currentStudentProfile = match;
-        document.getElementById('verifiedStudentName').innerText = match.name;
-        document.getElementById('verifiedStudentLevel').innerText = match.classLevel || 'ไม่ระบุ';
-        profileBox.classList.remove('hidden');
-      } else {
-        currentStudentProfile = null;
-        profileBox.classList.add('hidden');
+      const verifyBtn = document.getElementById('verifyBtn');
+      verifyBtn.disabled = true;
+      verifyBtn.innerText = 'กำลังค้นหารายชื่อ...';
+
+      // หากแคชยังไม่มา ให้ดึงสดจากเซิร์ฟเวอร์
+      if (!studentsCache.length) {
+        try {
+          const r = await fetch(GOOGLE_SCRIPT_URL + "?op=getStudents").then(res => res.json());
+          if (r.status === 'success') studentsCache = r.data;
+        } catch(e) {}
       }
+
+      const match = studentsCache.find(s => String(s.studentId).trim() === sid);
+      verifyBtn.disabled = false;
+      verifyBtn.innerText = '🔍 ยืนยันตัวตนเข้าระบบ';
+
+      if (!match) {
+        alert(`❌ ไม่พบรหัสนักศึกษา "${sid}" ในระบบ\nกรุณาตรวจสอบรหัส หรือแจ้งครูผู้สอนเพื่อลงทะเบียนรายชื่อ`);
+        return;
+      }
+
+      currentStudentProfile = match;
+      document.getElementById('verifiedStudentName').innerText = match.name;
+      document.getElementById('verifiedStudentId').innerText = match.studentId;
+      document.getElementById('verifiedStudentLevel').innerText = match.classLevel || 'ทุกระดับชั้น';
+
+      // โหลดเฉพาะวิชาที่ระดับชั้นของนักเรียนสอบได้
+      await loadAvailableSubjectsForStudent(match.classLevel || 'ทุกระดับชั้น');
+
+      // เปลี่ยนไปแสดงหน้าเลือกแบบทดสอบ
+      document.getElementById('studentVerifyStep').classList.add('hidden');
+      document.getElementById('studentExamSelectStep').classList.remove('hidden');
+    }
+
+    // โหลดรายชื่อวิชาที่ระดับชั้นนี้สอบได้
+    async function loadAvailableSubjectsForStudent(studentLevel) {
+      const select = document.getElementById('studentSubjectSelect');
+      select.innerHTML = '<option value="">กำลังโหลดข้อสอบที่ได้รับสิทธิ์...</option>';
+
+      try {
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
+        
+        let subjects = [];
+        if (res.status === 'success' && res.data && res.data.length > 0) {
+          subjects = res.data;
+        } else {
+          // ค่ามาตรฐานกรณี Apps Script ยังไม่ได้อัปเดตฟังก์ชัน getAvailableSubjects
+          subjects = [
+            "การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน",
+            "การสร้างสรรค์วิดีโอคอนเทนต์",
+            "คอมพิวเตอร์กราฟิก",
+            "ทั่วไป"
+          ];
+        }
+
+        select.innerHTML = subjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      } catch (err) {
+        select.innerHTML = `
+          <option value="การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน">การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน (Basic UI Design)</option>
+          <option value="การสร้างสรรค์วิดีโอคอนเทนต์">การสร้างสรรค์วิดีโอคอนเทนต์ (Video Content Creation)</option>
+          <option value="ทั่วไป">รายวิชาทั่วไป / ข้อสอบรวม</option>
+        `;
+      }
+    }
+
+    function resetStudentLogin() {
+      document.getElementById('studentExamSelectStep').classList.add('hidden');
+      document.getElementById('studentVerifyStep').classList.remove('hidden');
+      document.getElementById('studentIdInput').value = '';
+      currentStudentProfile = null;
     }
 
     function calculateAutoDuration(totalQuestions) {
@@ -330,27 +408,20 @@
 
     async function startExam() {
       const subject = document.getElementById('studentSubjectSelect').value;
-      const sid = document.getElementById('studentIdInput').value.trim();
-
-      if (!sid) {
-        alert('กรุณากรอกรหัสนักศึกษา');
+      if (!subject) {
+        alert('กรุณาเลือกรายวิชาที่ต้องการสอบ');
         return;
       }
 
-      if (!currentStudentProfile) {
-        alert(`ไม่พบรหัสนักศึกษา "${sid}" ในฐานข้อมูลรายชื่อ\nกรุณาตรวจสอบรหัส หรือติดต่อครูผู้สอนเพื่อลงทะเบียนรายชื่อก่อน`);
-        return;
-      }
-
+      const sid = currentStudentProfile.studentId;
       const studentName = currentStudentProfile.name;
       const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
 
       const btn = document.getElementById('startExamBtn');
       btn.disabled = true;
-      btn.innerText = 'กำลังตรวจสอบสิทธิ์และดึงข้อสอบ...';
+      btn.innerText = 'กำลังดึงข้อสอบ...';
 
       try {
-        // ส่งระดับชั้นของนักเรียนไปดึงข้อสอบที่ตรงกับที่ครูกำหนดไว้
         const url = `${GOOGLE_SCRIPT_URL}?op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
         const res = await fetch(url).then(r => r.json());
 
@@ -359,7 +430,7 @@
           const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
           renderExamPaper(subject, sid, studentName, studentLevel, autoDurationMin);
         } else {
-          alert(`ไม่พบข้อสอบวิชา "${subject}" สำหรับระดับชั้น "${studentLevel}" ของคุณ\n(ข้อสอบอาจกำหนดให้ระดับชั้นอื่น หรือครูยังไม่ได้อัปโหลดข้อสอบชุดนี้)`);
+          alert(`⚠️ ไม่พบข้อสอบวิชา "${subject}" สำหรับระดับชั้น "${studentLevel}" ของคุณ\n(ครูผู้สอนอาจยังไม่ได้เปิดหรืออัปโหลดข้อสอบชุดนี้)`);
         }
       } catch (err) {
         alert('เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล: ' + err.message);
@@ -370,7 +441,7 @@
     }
 
     function renderExamPaper(subject, sid, name, level, durationMin) {
-      document.getElementById('examLoginForm').classList.add('hidden');
+      document.getElementById('studentExamSelectStep').classList.add('hidden');
       document.getElementById('examPaper').classList.remove('hidden');
 
       document.getElementById('paperSubjectTitle').innerText = 'วิชา: ' + subject;
@@ -473,9 +544,8 @@
 
     function resetToExamLogin() {
       document.getElementById('examResult').classList.add('hidden');
-      document.getElementById('examLoginForm').classList.remove('hidden');
+      document.getElementById('studentVerifyStep').classList.remove('hidden');
       document.getElementById('studentIdInput').value = '';
-      document.getElementById('studentProfileBox').classList.add('hidden');
       currentStudentProfile = null;
     }
 
@@ -561,7 +631,7 @@
           if (res.status === 'success') {
             alert(`บันทึกรายชื่อสำเร็จ: เพิ่มใหม่ ${res.added} คน, อัปเดตข้อมูลเดิม ${res.updated} คน`);
             fileInput.value = '';
-            loadStudentsCache(); // โหลดแคชรายชื่อใหม่ทันที
+            loadStudentsCache();
           }
         } catch (err) { alert('อัปโหลดล้มเหลว: ' + err.message); }
       };
