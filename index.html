@@ -107,7 +107,7 @@
       <div id="studentVerifyStep" class="card" style="max-width:500px; margin:1.5rem auto;">
         <h2>🔑 กรอกรหัสนักศึกษา</h2>
         <p style="color:#64748b; font-size:0.95rem; margin-bottom:1.25rem;">
-          กรุณากรอกรหัสนักศึกษาของคุณเพื่อยืนยันตัวตนและดึงแบบทดสอบ
+          กรุณากรอกรหัสนักศึกษาของคุณเพื่อยืนยันตัวตนและเข้าสู่แบบทดสอบที่ตรงกับระดับชั้น
         </p>
 
         <div class="form-group">
@@ -144,7 +144,7 @@
 
         <h3>📝 เลือกแบบทดสอบที่ต้องการทำ</h3>
         <p style="color:#64748b; font-size:0.9rem;">
-          ระบบจะแสดงเฉพาะวิชาที่มีการอัปโหลดข้อสอบจริงสำหรับระดับชั้นของคุณเท่านั้น
+          ระบบจะแสดงเฉพาะรายวิชาที่ครูผู้สอนกำหนดสิทธิ์ให้ระดับชั้นของคุณ (<span id="levelLabelSpan" style="font-weight:700; color:var(--primary);">-</span>) เข้าสอบได้เท่านั้น
         </p>
 
         <div class="form-group">
@@ -283,38 +283,53 @@
           <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักเรียน</button>
         </div>
 
-        <!-- กล่องอัปโหลดข้อสอบ -->
-        <div class="card">
-          <h3>📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets</h3>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem; margin-bottom:1rem;">
+        <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้นที่ชัดเจน -->
+        <div class="card" style="border:2px solid #93c5fd;">
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+            <h3 style="margin:0;">📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets</h3>
+            <span class="badge badge-level">มีตัวเลือกระดับชั้น</span>
+          </div>
+          <p style="font-size:0.9rem; color:#64748b; margin-bottom:1.25rem;">
+            กำหนดรายวิชาและ <strong>เลือกระดับชั้นเรียนจาก Dropdown</strong> เพื่อให้นักเรียนแต่ละชั้นเรียนได้ทำข้อสอบตรงกับระดับชั้นของตนเอง
+          </p>
+
+          <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:1rem; margin-bottom:1rem;">
             <div class="form-group">
-              <label>กำหนดรายวิชา</label>
-              <input type="text" id="uploadExamSubject" placeholder="พิมพ์ชื่อรายวิชา เช่น การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน" list="subjectDataList">
+              <label>1. กำหนดชื่อรายวิชา <span style="color:red;">*</span></label>
+              <input type="text" id="uploadExamSubject" placeholder="เช่น การออกแบบยูสเซอร์อินเทอร์เฟซพื้นฐาน" list="subjectDataList">
               <datalist id="subjectDataList"></datalist>
+              <span style="font-size:0.8rem; color:#64748b;">พิมพ์ชื่อวิชาใหม่ หรือเลือกจากที่เคยมีในระบบ</span>
             </div>
+
             <div class="form-group">
-              <label>ระดับชั้นที่มีสิทธิ์สอบ</label>
-              <select id="uploadExamLevel">
-                <option value="ทุกระดับชั้น">ทุกระดับชั้น</option>
-                <option value="ปวช.1">ปวช.1 เท่านั้น</option>
-                <option value="ปวช.2">ปวช.2 เท่านั้น</option>
-                <option value="ปวช.3">ปวช.3 เท่านั้น</option>
-                <option value="ปวส.1">ปวส.1 เท่านั้น</option>
-                <option value="ปวส.2">ปวส.2 เท่านั้น</option>
+              <label>2. ระดับชั้นเรียนที่ให้ทำข้อสอบชุดนี้ (Dropdown) <span style="color:red;">*</span></label>
+              <select id="uploadExamLevel" style="font-weight:600; color:var(--primary); background:#f8fafc; border-color:#93c5fd;">
+                <option value="ทุกระดับชั้น">🌐 ทุกระดับชั้น (ไม่จำกัดชั้นเรียน)</option>
+                <option value="ปวช.1">🏫 ระดับชั้น ปวช.1 เท่านั้น</option>
+                <option value="ปวช.2" selected>🏫 ระดับชั้น ปวช.2 เท่านั้น</option>
+                <option value="ปวช.3">🏫 ระดับชั้น ปวช.3 เท่านั้น</option>
+                <option value="ปวส.1">🎓 ระดับชั้น ปวส.1 เท่านั้น</option>
+                <option value="ปวส.2">🎓 ระดับชั้น ปวส.2 เท่านั้น</option>
               </select>
+              <span style="font-size:0.8rem; color:#0369a1;">เฉพาะนักเรียนในระดับชั้นนี้เท่านั้นที่จะเห็นข้อสอบชุดนี้</span>
             </div>
           </div>
 
           <div class="form-group">
-            <label>เลือกไฟล์ Excel ข้อสอบ (.xlsx)</label>
+            <label>3. เลือกไฟล์ Excel ข้อสอบ (.xlsx) <span style="color:red;">*</span></label>
             <input type="file" id="examFileInput" accept=".xlsx, .xls, .csv">
           </div>
 
           <div class="form-group">
-            <label><input type="checkbox" id="clearOldExams"> ลบข้อสอบวิชานี้ของเดิมก่อนอัปโหลดใหม่</label>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:0.5rem; font-weight:normal;">
+              <input type="checkbox" id="clearOldExams"> 
+              <span>ลบข้อสอบวิชานี้ของระดับชั้นที่เลือกเดิมออกก่อน แล้วแทนที่ด้วยชุดใหม่</span>
+            </label>
           </div>
 
-          <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
+          <button class="btn btn-success" style="padding:0.75rem 1.5rem; font-size:1rem;" onclick="processExamUpload()">
+            🚀 ยืนยันอัปโหลดข้อสอบเข้าสู่ Google Sheets
+          </button>
         </div>
 
         <!-- รายงานคะแนน -->
@@ -505,6 +520,7 @@
       document.getElementById('verifiedStudentName').innerText = match.name;
       document.getElementById('verifiedStudentId').innerText = match.studentId;
       document.getElementById('verifiedStudentLevel').innerText = match.classLevel || 'ทุกระดับชั้น';
+      document.getElementById('levelLabelSpan').innerText = match.classLevel || 'ทุกระดับชั้น';
 
       await loadAvailableSubjectsForStudent(match.classLevel || 'ทุกระดับชั้น');
 
@@ -523,7 +539,7 @@
           select.innerHTML = '<option value="">-- กรุณาเลือกรายวิชา --</option>' + 
             res.data.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
         } else {
-          select.innerHTML = '<option value="">❌ ไม่พบรายวิชาที่เปิดสอบสำหรับระดับชั้นนี้</option>';
+          select.innerHTML = `<option value="">❌ ไม่พบรายวิชาที่เปิดสอบสำหรับระดับชั้น ${escapeHtml(studentLevel)}</option>`;
         }
       } catch (err) {
         console.error('Error fetching subjects:', err);
@@ -715,6 +731,7 @@
       const fileInput = document.getElementById('examFileInput');
       const subjectInput = document.getElementById('uploadExamSubject');
       const subject = (subjectInput.value || '').trim();
+      const level = document.getElementById('uploadExamLevel').value;
 
       if (!subject) { alert('กรุณาระบุชื่อรายวิชา'); subjectInput.focus(); return; }
       if (!fileInput.files.length) { alert('กรุณาเลือกไฟล์ Excel ข้อสอบก่อน'); return; }
@@ -729,7 +746,6 @@
 
           if (!rows.length) { alert('ไฟล์ว่างเปล่า'); return; }
 
-          const level = document.getElementById('uploadExamLevel').value;
           const clearOld = document.getElementById('clearOldExams').checked;
 
           const res = await fetch(GOOGLE_SCRIPT_URL, {
@@ -745,7 +761,7 @@
           }).then(r => r.json());
 
           if (res.status === 'success') {
-            alert(`อัปโหลดข้อสอบวิชา "${subject}" (ระดับชั้น: ${level}) สำเร็จ ${res.inserted} ข้อ`);
+            alert(`✅ อัปโหลดข้อสอบวิชา "${subject}" สำหรับ "${level}" สำเร็จ ${res.inserted} ข้อ!`);
             fileInput.value = '';
             loadTeacherSubjectList();
           } else {
