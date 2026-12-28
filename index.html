@@ -134,7 +134,7 @@
     <h1>ระบบข้อสอบออนไลน์ (Online Examination)</h1>
     <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test พร้อมระบบสรุปผลวิเคราะห์</p>
     <div class="nav-tabs">
-      <button class="nav-btn active" onclick="switchTab('student')">👨‍🎓 สำหรับนักเรียน</button>
+      <button class="nav-btn active" onclick="switchTab('student')">👨‍🎓 สำหรับนักเรียน/นักศึกษา</button>
       <button class="nav-btn" onclick="switchTab('teacher')">👨‍🏫 สำหรับครูผู้สอน</button>
     </div>
   </header>
@@ -148,7 +148,7 @@
 
   <div class="container">
 
-    <!-- ================= 1. โหมดนักเรียน ================= -->
+    <!-- ================= 1. โหมดนักเรียน / นักศึกษา ================= -->
     <div id="studentSection">
 
       <!-- ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา -->
@@ -261,7 +261,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
           <div>
             <h2 id="paperSubjectTitle" style="margin-bottom:0.25rem;">วิชา: -</h2>
-            <span id="paperStudentInfo" style="color:#64748b;">นักเรียน: -</span>
+            <span id="paperStudentInfo" style="color:#64748b;">นักเรียน/นักศึกษา: -</span>
           </div>
           <div style="display:flex; gap:0.5rem; align-items:center;">
             <span class="badge badge-anti">🔒 โหมดตรวจจับการสลับแท็บ</span>
@@ -280,7 +280,7 @@
       <!-- ผลคะแนนเดี่ยว + ปุ่มกดสรุปการทดสอบ -->
       <div id="examResult" class="card hidden" style="text-align:center;">
         <h2>🎉 บันทึกผลการทดสอบเรียบร้อยแล้ว</h2>
-        <p style="font-size:1.1rem;">นักเรียน: <strong id="resName">-</strong> (รหัส: <span id="resId">-</span>)</p>
+        <p style="font-size:1.1rem;">นักเรียน/นักศึกษา: <strong id="resName">-</strong> (รหัส: <span id="resId">-</span>)</p>
         <p>ระดับชั้น: <strong id="resLevel">-</strong> | วิชา: <strong id="resSubject">-</strong> (<span id="resType">-</span>)</p>
         <div style="background:#f1f5f9; border-radius:12px; padding:1.5rem; max-width:320px; margin:1.5rem auto;">
           <div style="font-size:0.9rem; color:#64748b;">คะแนนที่ได้</div>
@@ -303,7 +303,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem; margin-bottom:1.25rem;">
           <div>
             <h2 style="margin:0; color:var(--primary);">📊 สรุปผลการทดสอบและการประเมิน</h2>
-            <span style="font-size:0.9rem; color:#64748b;">นักเรียน: <strong id="sumStudentName">-</strong> (<span id="sumStudentId">-</span>)</span>
+            <span style="font-size:0.9rem; color:#64748b;">นักเรียน/นักศึกษา: <strong id="sumStudentName">-</strong> (<span id="sumStudentId">-</span>)</span>
           </div>
           <div class="btn-group">
             <button class="btn btn-outline" style="font-size:0.85rem;" onclick="fetchSummaryScoresData()">🔄 รีเฟรชข้อมูล</button>
@@ -330,6 +330,7 @@
                 <option value="ปวช.3">ปวช.3</option>
                 <option value="ปวส.1">ปวส.1</option>
                 <option value="ปวส.2">ปวส.2</option>
+                <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
               </select>
             </div>
             <div>
@@ -423,7 +424,7 @@
         <div class="card no-print">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
             <div>
-              <h3 style="margin-bottom:0.25rem;">👥 รายชื่อนักเรียนในระบบ (Student Roster)</h3>
+              <h3 style="margin-bottom:0.25rem;">👥 รายชื่อนักศึกษาในระบบ (Student Roster)</h3>
               <span style="font-size:0.9rem; color:#64748b;">
                 อ่านได้จากชีต: <strong id="detectedSheetName" style="color:#0284c7;">-</strong> | 
                 จำนวนทั้งหมด: <strong id="studentCountText" style="color:var(--primary); font-size:1.1rem;">0</strong> คน
@@ -446,12 +447,13 @@
                 <option value="ปวช.3">ปวช.3</option>
                 <option value="ปวส.1">ปวส.1</option>
                 <option value="ปวส.2">ปวส.2</option>
+                <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
               </select>
             </div>
           </div>
 
           <div id="studentRosterContainer" style="overflow-x:auto; max-height:350px; overflow-y:auto;">
-            <p style="color:#64748b;">กำลังโหลดรายชื่อนักเรียน...</p>
+            <p style="color:#64748b;">กำลังโหลดรายชื่อนักศึกษา...</p>
           </div>
         </div>
 
@@ -466,24 +468,24 @@
           </div>
         </div>
 
-        <!-- กล่องอัปโหลดรายชื่อนักเรียน -->
+        <!-- กล่องอัปโหลดรายชื่อนักศึกษา -->
         <div class="card no-print">
-          <h3>📤 อัปโหลดเพิ่มรายชื่อนักเรียน (Smart Upsert)</h3>
-          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level</p>
+          <h3>📤 อัปโหลดเพิ่มรายชื่อนักศึกษา (Smart Upsert)</h3>
+          <p style="font-size:0.9rem; color:#64748b;">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level (เช่น ปวช.1, ปวช.2, ปวช.3, ปวส.1, ปวส.2, ปริญญาตรี)</p>
           <div class="form-group">
             <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
           </div>
-          <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักเรียน</button>
+          <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักศึกษา</button>
         </div>
 
-        <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้น -->
+        <!-- กล่องอัปโหลดข้อสอบ: มี Dropdown ระบุระดับชั้น รวมปริญญาตรี -->
         <div class="card no-print" style="border:2px solid #93c5fd;">
           <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
             <h3 style="margin:0;">📤 อัปโหลดข้อสอบเข้าสู่ Google Sheets (รองรับ 50 ข้อ)</h3>
             <span class="badge badge-level">มีตัวเลือกระดับชั้น</span>
           </div>
           <p style="font-size:0.9rem; color:#64748b; margin-bottom:1.25rem;">
-            กำหนดรายวิชาและ <strong>เลือกระดับชั้นเรียนจาก Dropdown</strong> ระบบจะผูกข้อสอบกับระดับชั้นเพื่อให้นักเรียนทำตรงชั้นเรียน
+            กำหนดรายวิชาและ <strong>เลือกระดับชั้นเรียนจาก Dropdown</strong> ระบบจะผูกข้อสอบกับระดับชั้นเพื่อให้นักศึกษาทำตรงชั้นเรียน
           </p>
 
           <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:1rem; margin-bottom:1rem;">
@@ -498,10 +500,11 @@
               <select id="uploadExamLevel" style="font-weight:600; color:var(--primary); background:#f8fafc; border-color:#93c5fd;">
                 <option value="ทุกระดับชั้น">🌐 ทุกระดับชั้น (ไม่จำกัดชั้นเรียน)</option>
                 <option value="ปวช.1">🏫 ระดับชั้น ปวช.1 เท่านั้น</option>
-                <option value="ปวช.2" selected>🏫 ระดับชั้น ปวช.2 เท่านั้น</option>
+                <option value="ปวช.2">🏫 ระดับชั้น ปวช.2 เท่านั้น</option>
                 <option value="ปวช.3">🏫 ระดับชั้น ปวช.3 เท่านั้น</option>
                 <option value="ปวส.1">🎓 ระดับชั้น ปวส.1 เท่านั้น</option>
                 <option value="ปวส.2">🎓 ระดับชั้น ปวส.2 เท่านั้น</option>
+                <option value="ปริญญาตรี" selected>🎓 ระดับชั้น ปริญญาตรี (ทล.บ.) เท่านั้น</option>
               </select>
             </div>
           </div>
@@ -525,7 +528,7 @@
 
         <!-- รายงานคะแนน พร้อมปุ่มพิมพ์รายงานสรุปผล -->
         <div class="card" id="printableReportCard">
-          
+
           <!-- ส่วนหัวสำหรับแผ่นพิมพ์ (แสดงเฉพาะตอนสั่ง Print) -->
           <div class="print-only-header">
             <h2>แบบรายงานสรุปผลคะแนนการทดสอบวัดผลสัมฤทธิ์</h2>
@@ -572,6 +575,7 @@
                   <option value="ปวช.3">ปวช.3</option>
                   <option value="ปวส.1">ปวส.1</option>
                   <option value="ปวส.2">ปวส.2</option>
+                  <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
                 </select>
               </div>
               <div>
@@ -741,7 +745,7 @@
 
       countText.innerText = list.length;
       if (!list || !list.length) {
-        container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่พบรายชื่อนักเรียนในชีต</p>';
+        container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่พบรายชื่อนักศึกษาในชีต</p>';
         return;
       }
 
@@ -925,7 +929,7 @@
       document.getElementById('examPaper').classList.remove('hidden');
 
       document.getElementById('paperSubjectTitle').innerText = 'วิชา: ' + subject;
-      document.getElementById('paperStudentInfo').innerText = `นักเรียน: ${studentName} (รหัส: ${sid} | ${studentLevel})`;
+      document.getElementById('paperStudentInfo').innerText = `นักเรียน/นักศึกษา: ${studentName} (รหัส: ${sid} | ${studentLevel})`;
       document.getElementById('paperQuestionCount').innerText = `${currentExamQuestions.length} ข้อ`;
       document.getElementById('paperDurationBadge').innerText = `⏱️ เวลาสอบ ${autoDurationMin} นาที`;
 
@@ -1032,7 +1036,7 @@
       currentStudentProfile = null;
     }
 
-    // ================= ระบบสรุปผลการทดสอบ (Exam Summary System สำหรับนักเรียน) =================
+    // ================= ระบบสรุปผลการทดสอบ (Exam Summary System สำหรับนักศึกษา) =================
     async function openStudentSummaryView() {
       document.getElementById('examResult').classList.add('hidden');
       document.getElementById('studentSummarySection').classList.remove('hidden');
@@ -1426,7 +1430,7 @@
       const wsData = [
         ['Student_ID', 'Full_Name', 'Class_Level'],
         ['66209010001', 'นายสมชาย รักดี', 'ปวช.2'],
-        ['66209010002', 'นางสาวสมศรี มีสุข', 'ปวช.2']
+        ['66409010001', 'นางสาววิภาพร สุขสมบูรณ์', 'ปริญญาตรี']
       ];
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       XLSX.utils.book_append_sheet(wb, ws, 'Students');
