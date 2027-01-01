@@ -208,11 +208,18 @@ body, button, input, select { font-family: 'Roboto', 'Noto Sans Thai', sans-seri
 #studentRosterContainer thead th { position: sticky; top: 0; background: var(--surface-lowest); }
 details > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; cursor: pointer; }
 .print-only-header { display: none; }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.container { width: 100%; }
+
+/* ท้ายหน้า */
+.footer { margin-top: auto; padding: 24px 16px; border-top: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: .875rem; line-height: 1.6; text-align: center; }
+.footer p { margin: 0; }
+.footer strong { color: var(--on-surface); font-weight: 600; }
 
 @media print {
   html { background: white !important; color-scheme: light !important; }
-  body { background: white !important; color: black !important; font-size: 11pt !important; }
-  .appbar, .tabs, #timerBar, #studentSection, #teacherLoginForm, #awayOverlay,
+  body { display: block !important; background: white !important; color: black !important; font-size: 11pt !important; }
+  .appbar, .tabs, .footer, #timerBar, #studentSection, #teacherLoginForm, #awayOverlay,
   .card:not(#printableReportCard), .btn, .btn-group, input, select, .no-print { display: none !important; }
   .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
   #printableReportCard { background: white !important; border: none !important; padding: 0 !important; margin: 0 !important; }
@@ -579,6 +586,12 @@ details > summary { display: flex; align-items: center; gap: 8px; min-height: 48
     </div>
 
   </main>
+
+  <footer class="footer">
+    <p>ผู้พัฒนาระบบ <strong>ครูณัฐกฤษฏ์ จันทร์รุ่งเรือง</strong></p>
+    <p>ครูประจำสาขาวิชาดิจิทัลกราฟิก ศิลปกรรมและเศรษฐกิจสร้างสรรค์</p>
+    <p>วิทยาลัยอาชีวศึกษานครปฐม</p>
+  </footer>
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwLh53iiYjMuFX_QYPAI92w7P2ZoWQ8mSixp-3mll9YOmcJa75e2V0pP9iRaafI1B6oVg/exec";
