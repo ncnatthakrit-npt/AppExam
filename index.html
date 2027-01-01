@@ -108,6 +108,8 @@
       .stat-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 0.5rem !important; margin-bottom: 1rem !important; }
       .stat-card { border: 1px solid #666 !important; background: #fafafa !important; padding: 0.5rem !important; }
       .stat-val { font-size: 1.25rem !important; color: black !important; }
+      thead { display: table-header-group; } tr { page-break-inside: avoid; }
+      #scoreReportContent { overflow: visible !important; }
       table { border-collapse: collapse !important; width: 100% !important; font-size: 9.5pt !important; margin-top: 0.5rem !important; }
       th, td { border: 1px solid #333 !important; padding: 0.4rem 0.5rem !important; color: black !important; }
       th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -122,7 +124,7 @@
 
   <header>
     <h1>ระบบข้อสอบออนไลน์ (Online Examination)</h1>
-    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผล Pre-test / Post-test พร้อมระบบจัดการรายชื่อ</p>
+    <p>วิทยาลัยอาชีวศึกษา | ระบบทดสอบวัดผลพร้อมระบบจัดการรายชื่อ</p>
     <div class="nav-tabs">
       <button class="nav-btn active" onclick="switchTab('student')">👨‍🎓 สำหรับนักเรียน/นักศึกษา</button>
       <button class="nav-btn" onclick="switchTab('teacher')">👨‍🏫 สำหรับครูผู้สอน</button>
@@ -185,17 +187,9 @@
         </p>
 
         <div class="form-group">
-          <label>1. รายวิชาที่เปิดสอบ</label>
+          <label>รายวิชาที่เปิดสอบ</label>
           <select id="studentSubjectSelect">
             <option value="">-- กำลังค้นหารายวิชาที่เปิดสอบ... --</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>2. ประเภทการทดสอบ</label>
-          <select id="testTypeSelect">
-            <option value="Pre-test">แบบทดสอบก่อนเรียน (Pre-test)</option>
-            <option value="Post-test" selected>แบบทดสอบหลังเรียน (Post-test)</option>
           </select>
         </div>
 
@@ -223,7 +217,7 @@
         </div>
 
         <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:1rem; margin-bottom:1.25rem;">
-          <div>วิชา: <strong id="noticeSubjectName">-</strong> (<span id="noticeTestType">-</span>)</div>
+          <div>วิชา: <strong id="noticeSubjectName">-</strong></div>
           <div>จำนวน: <strong id="noticeQuestionCount">-</strong> ข้อ | เวลาสอบ: <strong id="noticeDurationText" style="color:var(--primary);">-</strong> นาที</div>
         </div>
 
@@ -267,7 +261,7 @@
       <div id="examResult" class="card hidden" style="text-align:center;">
         <h2>🎉 บันทึกผลการทดสอบเรียบร้อยแล้ว</h2>
         <p style="font-size:1.1rem;">นักเรียน/นักศึกษา: <strong id="resName">-</strong> (รหัส: <span id="resId">-</span>)</p>
-        <p>ระดับชั้น: <strong id="resLevel">-</strong> | วิชา: <strong id="resSubject">-</strong> (<span id="resType">-</span>)</p>
+        <p>ระดับชั้น: <strong id="resLevel">-</strong> | วิชา: <strong id="resSubject">-</strong></p>
         <div style="background:#f1f5f9; border-radius:12px; padding:1.5rem; max-width:320px; margin:1.5rem auto;">
           <div style="font-size:0.9rem; color:#64748b;">คะแนนที่ได้</div>
           <div style="font-size:3rem; font-weight:700; color:var(--primary);" id="resScore">0</div>
@@ -295,7 +289,6 @@
                 <th>ชื่อ - นามสกุล</th>
                 <th>ระดับชั้น</th>
                 <th>วิชา</th>
-                <th>ประเภท</th>
                 <th>คะแนน</th>
               </tr>
             </thead>
@@ -405,7 +398,7 @@
               <div class="form-group" id="exNameBox">
                 <label for="exName">ชื่อข้อสอบใหม่</label>
                 <input type="text" id="exName" placeholder="เช่น กลางภาค" list="exNameList" oninput="renderExamForm('name')">
-                <datalist id="exNameList"><option value="กลางภาค"></option><option value="ปลายภาค"></option><option value="ทดสอบย่อย 1"></option></datalist>
+                <datalist id="exNameList"><option value="ก่อนเรียน"></option><option value="หลังเรียน"></option><option value="กลางภาค"></option><option value="ปลายภาค"></option><option value="ทดสอบย่อย 1"></option></datalist>
               </div>
               <div class="form-group">
                 <label for="exWork">4. คะแนนลงที่งาน</label>
@@ -437,18 +430,11 @@
           <details id="linkManage" class="hidden" style="margin-top:1.25rem; border-top:1px solid var(--border); padding-top:1rem;">
             <summary style="cursor:pointer; font-weight:600;">🔗 ข้อสอบที่เชื่อมกับคะแนนแล้ว</summary>
             <div id="linkList" style="overflow-x:auto;"></div>
-            <h4 style="margin:1.5rem 0 0.75rem;">เปลี่ยนงาน หรือเชื่อม Pre-test</h4>
+            <h4 style="margin:1.5rem 0 0.75rem;">เปลี่ยนงานที่เชื่อมไว้</h4>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0 1rem;">
               <div class="form-group">
                 <label for="linkSubject">ข้อสอบ</label>
                 <select id="linkSubject"></select>
-              </div>
-              <div class="form-group">
-                <label for="linkType">ประเภทการสอบ</label>
-                <select id="linkType">
-                  <option value="Post-test">Post-test (หลังเรียน)</option>
-                  <option value="Pre-test">Pre-test (ก่อนเรียน)</option>
-                </select>
               </div>
             </div>
             <div class="form-group">
@@ -464,6 +450,7 @@
           <div class="print-only-header">
             <h2>แบบรายงานสรุปผลคะแนนการทดสอบวัดผลสัมฤทธิ์</h2>
             <p>วิทยาลัยอาชีวศึกษา | รายงานผลการประเมิน</p>
+            <p id="reportPrintInfo"></p>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;" class="no-print">
@@ -472,6 +459,31 @@
               <button class="btn btn-success" onclick="printScoreReport()">🖨️ พิมพ์รายงานสรุปคะแนน</button>
               <button class="btn btn-outline" onclick="fetchScoreReport()">🔄 รีเฟรชคะแนน</button>
             </div>
+          </div>
+
+          <div class="no-print" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:0.75rem;">
+            <div>
+              <label for="rpLevel">ระดับชั้น</label>
+              <select id="rpLevel" onchange="renderReport()"></select>
+            </div>
+            <div>
+              <label for="rpSubject">วิชา</label>
+              <select id="rpSubject" onchange="renderReport()"></select>
+            </div>
+            <div>
+              <label for="rpWork">งาน / ชุดข้อสอบ</label>
+              <select id="rpWork" onchange="renderReport()"></select>
+            </div>
+            <div id="rpTypeBox" class="hidden">
+              <label for="rpType">ประเภทการสอบ</label>
+              <select id="rpType" onchange="renderReport()"></select>
+            </div>
+          </div>
+          <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem;">
+            <label style="display:flex; align-items:center; gap:0.5rem; font-weight:normal; margin:0; cursor:pointer;">
+              <input type="checkbox" id="rpLatest" checked onchange="renderReport()"> แสดงเฉพาะครั้งล่าสุดของแต่ละคน
+            </label>
+            <span id="rpCount" role="status" style="color:#64748b; font-size:0.9rem;"></span>
           </div>
 
           <div id="scoreReportContent" style="overflow-x:auto;">
@@ -487,6 +499,9 @@
 
   <script>
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwLh53iiYjMuFX_QYPAI92w7P2ZoWQ8mSixp-3mll9YOmcJa75e2V0pP9iRaafI1B6oVg/exec";
+
+    // ค่าภายในที่ใช้จับคู่กับระบบคะแนน ต้องตรงกับ AUTO_TYPE ใน Apps Script (ผู้ใช้ไม่ต้องเลือก)
+    const EXAM_TYPE = 'Post-test';
 
     let studentsCache = [];
     let currentStudentProfile = null;
@@ -696,7 +711,6 @@
       if (!subject) { alert('กรุณาเลือกรายวิชาที่ต้องการสอบ'); return; }
 
       const studentLevel = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
-      const testType = document.getElementById('testTypeSelect').value;
 
       const btn = document.getElementById('prepareExamBtn');
       btn.disabled = true;
@@ -711,7 +725,6 @@
           const autoDurationMin = calculateAutoDuration(currentExamQuestions.length);
 
           document.getElementById('noticeSubjectName').innerText = subject;
-          document.getElementById('noticeTestType').innerText = testType;
           document.getElementById('noticeQuestionCount').innerText = currentExamQuestions.length;
           document.getElementById('noticeDurationText').innerText = autoDurationMin;
 
@@ -815,7 +828,6 @@
       const name = currentStudentProfile.name;
       const level = currentStudentProfile.classLevel || 'ทุกระดับชั้น';
       const subject = document.getElementById('studentSubjectSelect').value;
-      const testType = document.getElementById('testTypeSelect').value;
 
       try {
         const saved = await fetch(GOOGLE_SCRIPT_URL, {
@@ -827,7 +839,7 @@
             name: name,
             classLevel: level,
             subject: subject,
-            testType: testType,
+            testType: EXAM_TYPE,
             score: score,
             total: currentExamQuestions.length
           })
@@ -842,7 +854,6 @@
         document.getElementById('resId').innerText = sid;
         document.getElementById('resLevel').innerText = level;
         document.getElementById('resSubject').innerText = subject;
-        document.getElementById('resType').innerText = testType;
         document.getElementById('resScore').innerText = score;
         document.getElementById('resTotal').innerText = currentExamQuestions.length;
       } catch (err) {
@@ -1067,7 +1078,7 @@
       if (changed !== 'work') {
         const examSubject = cat ? cat.subject + (f.examName ? ` (${f.examName})` : '') : '';
         const links = linkState.links.filter(l => l[4] !== '-' && cat && sameText(l[2], cat.level) && sameText(l[3], cat.subject) && sameText(l[5], cat.teacher));
-        const mine = links.find(l => sameText(l[0], examSubject) && l[1] === 'Post-test');
+        const mine = links.find(l => sameText(l[0], examSubject) && l[1] === EXAM_TYPE);
         const works = linkState.works.filter(w => cat && sameText(w.level, cat.level) && sameText(w.subject, cat.subject) && sameText(w.teacher, cat.teacher));
         setOptions('exWork', [[`➕ สร้างงานใหม่${f.examName ? `: "ข้อสอบ: ${f.examName}"` : ''}`, ''],
           ...works.map(w => {
@@ -1076,7 +1087,7 @@
           })], changed === 'name' || !changed);
         if (mine && works.some(w => w.name === mine[4])) document.getElementById('exWork').value = mine[4];
       }
-      const auto = 'ข้อสอบ: ' + (f.examName || 'Post-test');
+      const auto = 'ข้อสอบ: ' + (f.examName || EXAM_TYPE);
       const workName = document.getElementById('exWork').value || auto;
       const work = linkState.works.find(w => cat && sameText(w.level, cat.level) && sameText(w.subject, cat.subject) && sameText(w.teacher, cat.teacher) && sameText(w.name, workName));
       const full = document.getElementById('exFull');
@@ -1120,53 +1131,114 @@
       reader.readAsArrayBuffer(fileInput.files[0]);
     }
 
+    // ================= รายงานสรุปผลคะแนน =================
     async function fetchScoreReport() {
       const container = document.getElementById('scoreReportContent');
       container.innerHTML = '<p style="color:#64748b;">⏳ กำลังโหลดรายงานสรุปผลคะแนนสด...</p>';
       try {
         const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
-        if (!res.data || !res.data.length) {
-          container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่มีข้อมูลคะแนนสอบในระบบ</p>';
-          return;
-        }
-
-        let html = `
-          <table>
-            <thead>
-              <tr>
-                <th style="width:45px; text-align:center;">ที่</th>
-                <th>วัน-เวลา</th>
-                <th>รหัสนักศึกษา</th>
-                <th>ชื่อ - นามสกุล</th>
-                <th>ระดับชั้น</th>
-                <th>วิชา</th>
-                <th>ประเภท</th>
-                <th style="text-align:center;">คะแนน</th>
-              </tr>
-            </thead>
-            <tbody>
-        `;
-
-        res.data.forEach((s, idx) => {
-          html += `
-            <tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td>${escapeHtml(s.timestamp || '-')}</td>
-              <td><strong>${escapeHtml(s.studentId)}</strong></td>
-              <td>${escapeHtml(s.name)}</td>
-              <td>${escapeHtml(s.classLevel || '-')}</td>
-              <td>${escapeHtml(s.subject)}</td>
-              <td>${escapeHtml(s.testType)}</td>
-              <td style="text-align:center; font-weight:700; color:var(--primary);">${s.score}/${s.total}</td>
-            </tr>
-          `;
+        if (res.status !== 'success') throw new Error(res.message);
+        // ข้อมูลเรียงจากล่าสุดไปเก่าสุด และแยก "วิชา (ชุดข้อสอบ)" ออกเป็น 2 ส่วน
+        allScoresCache = (res.data || []).map(s => {
+          const full = String(s.subject || '').trim();
+          const m = full.match(/^(.*?)\s*\(([^()]+)\)$/);
+          return { ...s, full, level: String(s.classLevel || '').trim() || '-', subj: m ? m[1].trim() : full, work: m ? m[2].trim() : 'ไม่มีชื่อชุด', type: String(s.testType || '').trim() };
         });
-
-        html += '</tbody></table>';
-        container.innerHTML = html;
+        renderReport();
       } catch (err) {
+        allScoresCache = [];
         container.innerHTML = '<p style="color:red;">โหลดรายงานไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
       }
+    }
+
+    // มีผลสอบรุ่นเก่าที่แยก Pre-test ปนอยู่หรือไม่
+    function hasOldTypes() { return allScoresCache.some(r => r.type && r.type !== EXAM_TYPE); }
+
+    // คืนรายการที่ตรงตัวกรอง พร้อมปรับตัวเลือกของช่องถัดไปให้เหลือเฉพาะที่มีข้อมูล
+    function filterReport() {
+      const uniq = (rows, k) => [...new Set(rows.map(r => r[k]))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'th', { numeric: true }));
+      const pick = (id, all, items) => {
+        setOptions(id, [[all, ''], ...items], true);
+        return document.getElementById(id).value;
+      };
+      let rows = allScoresCache;
+      document.getElementById('rpTypeBox').classList.toggle('hidden', !hasOldTypes());
+
+      const levels = uniq(rows, 'level');
+      const groups = [...new Set(levels.filter(l => /\d/.test(l)).map(levelBase))].filter(b => b && levels.filter(l => levelBase(l) === b).length > 1);
+      const level = pick('rpLevel', 'ทุกระดับชั้น', [...groups.map(b => [`${b} ทุกปี`, '*' + b]), ...levels.map(l => [l, l])]);
+      if (level) rows = rows.filter(r => level[0] === '*' ? levelBase(r.level) === level.slice(1) : r.level === level);
+
+      const subject = pick('rpSubject', 'ทุกวิชา', uniq(rows, 'subj').map(v => [v, v]));
+      if (subject) rows = rows.filter(r => r.subj === subject);
+
+      const work = pick('rpWork', 'ทุกงาน', uniq(rows, 'work').map(v => [v, v]));
+      if (work) rows = rows.filter(r => r.work === work);
+
+      const type = pick('rpType', 'ทุกประเภท', uniq(rows, 'type').map(v => [v, v]));
+      if (type) rows = rows.filter(r => r.type === type);
+
+      if (document.getElementById('rpLatest').checked) {
+        const seen = new Set();
+        rows = rows.filter(r => {
+          const k = JSON.stringify([String(r.studentId).trim(), r.full, r.type]);
+          return seen.has(k) ? false : seen.add(k);
+        });
+      }
+      return [...rows].sort((a, b) => a.level.localeCompare(b.level, 'th', { numeric: true }) ||
+        a.full.localeCompare(b.full, 'th', { numeric: true }) ||
+        String(a.studentId).localeCompare(String(b.studentId), 'th', { numeric: true }));
+    }
+
+    function reportTime(v) {
+      const d = /^\d{4}-\d\d-\d\dT/.test(v) ? new Date(v) : null;
+      return d ? d.toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' }) : (v || '-');
+    }
+
+    function renderReport() {
+      const rows = filterReport();
+      const container = document.getElementById('scoreReportContent');
+      const people = new Set(rows.map(r => String(r.studentId).trim())).size;
+      document.getElementById('rpCount').innerText = `${people} คน ${rows.length} รายการ`;
+
+      const label = id => { const sel = document.getElementById(id); return sel.options[sel.selectedIndex].text; };
+      document.getElementById('reportPrintInfo').innerText =
+        `ระดับชั้น: ${label('rpLevel')} | วิชา: ${label('rpSubject')} | งาน: ${label('rpWork')} | ` + (hasOldTypes() ? `${label('rpType')} | ` : '') +
+        `จำนวน ${people} คน | พิมพ์เมื่อ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })}`;
+
+      if (!rows.length) {
+        container.innerHTML = '<p style="color:#64748b; text-align:center;">ยังไม่มีข้อมูลคะแนนสอบ</p>';
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:45px; text-align:center;">ที่</th>
+              <th>รหัสนักศึกษา</th>
+              <th>ชื่อ - นามสกุล</th>
+              <th>ระดับชั้น</th>
+              <th>วิชา</th>
+              <th>งาน</th>
+              ${hasOldTypes() ? '<th>ประเภท</th>' : ''}
+              <th>วัน-เวลา</th>
+              <th style="text-align:center;">คะแนน</th>
+            </tr>
+          </thead>
+          <tbody>${rows.map((r, i) => `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td><strong>${escapeHtml(r.studentId)}</strong></td>
+              <td>${escapeHtml(r.name)}</td>
+              <td>${escapeHtml(r.level)}</td>
+              <td>${escapeHtml(r.subj)}</td>
+              <td>${escapeHtml(r.work)}</td>
+              ${hasOldTypes() ? `<td>${escapeHtml(r.type)}</td>` : ''}
+              <td>${escapeHtml(reportTime(r.timestamp))}</td>
+              <td style="text-align:center; font-weight:700; color:var(--primary); white-space:nowrap;">${Number(r.score) || 0}/${Number(r.total) || 0}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
     }
 
     // ================= เชื่อมข้อสอบกับระบบคะแนน =================
@@ -1227,7 +1299,7 @@
       box.innerHTML = '<table><thead><tr><th>ข้อสอบ</th><th>ชั้น</th><th>ลงคะแนนที่งาน</th><th>จัดการ</th></tr></thead><tbody>' +
         linkState.links.map((l, i) => `
           <tr>
-            <td>${escapeHtml(l[0])}<br><span class="badge ${l[1] === 'Pre-test' ? 'badge-pre' : 'badge-post'}">${escapeHtml(l[1])}</span></td>
+            <td>${escapeHtml(l[0])}${l[1] === EXAM_TYPE ? '' : ` <span class="badge badge-pre">${escapeHtml(l[1])}</span>`}</td>
             <td>${escapeHtml(l[2])}</td>
             <td>${l[4] === '-' ? 'ปิดการส่งคะแนน' : `${escapeHtml(l[4])}<br><small style="color:#64748b;">${escapeHtml(l[3])} · ${escapeHtml(l[5])}</small>`}</td>
             <td>${l[4] === '-' ? 'เลือกงานด้านบนเพื่อเชื่อมใหม่' : `<div class="btn-group" style="margin:0;">
@@ -1239,7 +1311,7 @@
 
     function saveLink() {
       const subject = document.getElementById('linkSubject').value;
-      const type = document.getElementById('linkType').value;
+      const type = EXAM_TYPE;
       const workIdx = document.getElementById('linkWork').value;
       if (!subject || workIdx === '') { alert('กรุณาเลือกวิชาและงานให้ครบ'); return; }
       const w = linkState.works[workIdx];
@@ -1251,10 +1323,12 @@
 
     function removeLink(i) {
       const l = linkState.links[i];
-      if (confirm(`ยกเลิกการเชื่อม "${l[0]}" (${l[1]}) กับงาน "${l[4]}" ใช่หรือไม่?`)) callLink('deleteLink', l);
+      if (confirm(`ยกเลิกการเชื่อม "${l[0]}" กับงาน "${l[4]}" ใช่หรือไม่?`)) callLink('deleteLink', l);
     }
 
     function printScoreReport() {
+      if (!allScoresCache.length) { alert('ยังไม่มีข้อมูลคะแนนให้พิมพ์'); return; }
+      renderReport();
       window.print();
     }
   </script>
