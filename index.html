@@ -245,6 +245,24 @@ details > summary { display: flex; align-items: center; gap: 8px; min-height: 48
 body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .container { width: 100%; }
 
+/* ===== แสดงการทำงานหลังกดปุ่ม ===== */
+.btn, .tab, .chip, .segmented button { position: relative; overflow: hidden; }
+.btn::after, .tab::after, .chip::after, .segmented button::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; pointer-events: none; transition: opacity .45s; }
+.btn:active::after, .tab:active::after, .chip:active::after, .segmented button:active::after { opacity: .2; transition: none; }
+.btn.is-busy, .tab.is-busy { pointer-events: none; }
+.btn.is-busy::before, .tab.is-busy::before { content: ""; flex: none; width: 1.15em; height: 1.15em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; background: none; -webkit-mask: none; mask: none; animation: busy-spin .8s linear infinite; }
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+.busy-bar { position: fixed; inset: 0 0 auto; z-index: 120; height: 4px; overflow: hidden; background: var(--primary-container); }
+.busy-bar span { position: absolute; inset: 0; width: 40%; background: var(--primary); animation: busy-bar 1.2s ease-in-out infinite; }
+@keyframes busy-bar { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.busy-pill { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 120; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 24px; background: var(--on-surface); color: var(--surface); font-size: .9375rem; box-shadow: var(--elevation-3); pointer-events: none; }
+.busy-pill::before { content: ""; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .8s linear infinite; }
+
+/* กล่องยืนยันการลบคะแนน */
+dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 24px; border: 0; border-radius: 28px; background: var(--surface-lowest); color: var(--on-surface); box-shadow: var(--elevation-3); }
+dialog::backdrop { background: rgba(0,0,0,.6); }
+#delList { max-height: 160px; overflow: auto; margin: 12px 0 16px; padding: 8px 12px 8px 28px; }
+
 /* ท้ายหน้า */
 .footer { margin-top: auto; padding: 24px 16px; border-top: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: .875rem; line-height: 1.6; text-align: center; }
 .footer p { margin: 0; }
@@ -253,7 +271,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 @media print {
   html { background: white !important; color-scheme: light !important; }
   body { display: block !important; background: white !important; color: black !important; font-size: 11pt !important; }
-  .appbar, .tabs, .footer, #timerBar, #studentSection, #teacherLoginForm, #awayOverlay,
+  .appbar, .tabs, .footer, .busy-bar, .busy-pill, dialog, #timerBar, #studentSection, #teacherLoginForm, #awayOverlay,
   .card:not(#printableReportCard), .btn, .btn-group, input, select, .no-print { display: none !important; }
   .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
   #printableReportCard { background: white !important; border: none !important; padding: 0 !important; margin: 0 !important; }
@@ -517,7 +535,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
                 <p style="margin:4px 0 12px;">เลือกไฟล์ Excel ตามแบบฟอร์ม คำถามจะมาต่อท้ายด้านล่างให้ตรวจและแก้ได้ก่อนบันทึก</p>
                 <div class="btn-group">
                   <button class="btn btn-tonal i-upload" onclick="document.getElementById('examFileInput').click()">นำเข้าจาก Excel</button>
-                  <button class="btn btn-text i-download" onclick="downloadTemplate('exams')">ดาวน์โหลดแบบฟอร์ม</button>
+                  <button class="btn btn-text i-download" onclick="busyLocal('กำลังสร้างแบบฟอร์ม...', () => downloadTemplate('exams'))">ดาวน์โหลดแบบฟอร์ม</button>
                 </div>
                 <input type="file" id="examFileInput" class="hidden" accept=".xlsx, .xls, .csv" onchange="importExamFile()">
                 <p id="importMsg" role="status" style="margin:8px 0 0;"></p>
@@ -580,9 +598,14 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
             <span id="rpCount" class="badge" role="status"></span>
           </div>
           <div class="btn-group no-print" style="margin:8px 0 16px;">
-            <button class="btn i-print" onclick="printScoreReport()">พิมพ์รายงาน</button>
+            <button class="btn i-print" onclick="busyLocal('กำลังเตรียมรายงาน...', () => {}).then(printScoreReport)">พิมพ์รายงาน</button>
             <button class="btn btn-outline i-refresh" onclick="fetchScoreReport()">โหลดคะแนนใหม่</button>
           </div>
+          <div id="delBar" class="row no-print" style="margin-bottom:8px;">
+            <span id="delHint" class="muted">ติ๊กเลือกคะแนนที่ต้องการลบ (ลบได้เฉพาะวิชาของคุณ)</span>
+            <button id="delBtn" class="btn btn-danger-text btn-sm i-delete" disabled onclick="openDeleteScores()">ลบที่เลือก</button>
+          </div>
+          <p id="reportMsg" class="no-print" role="status" style="margin:0 0 8px; color:var(--success);"></p>
           <div id="scoreReportContent" class="table-wrap">
             <p class="muted">กำลังโหลดคะแนน...</p>
           </div>
@@ -631,7 +654,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
           </div>
           <div class="btn-group">
             <button class="btn i-upload" onclick="processStudentUpload()">อัปโหลดรายชื่อ</button>
-            <button class="btn btn-outline i-download" onclick="downloadTemplate('students')">ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
+            <button class="btn btn-outline i-download" onclick="busyLocal('กำลังสร้างแบบฟอร์ม...', () => downloadTemplate('students'))">ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
           </div>
         </div>
 
@@ -672,6 +695,34 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 
   </main>
 
+  <dialog id="delDialog" aria-labelledby="delTitle">
+    <form onsubmit="event.preventDefault(); confirmDeleteScores();">
+      <h2 id="delTitle">ยืนยันการลบคะแนน</h2>
+      <ul id="delList" class="note"></ul>
+      <label class="check-row" style="margin-bottom:12px;">
+        <input type="checkbox" id="delAlso" checked>
+        <span>ลบคะแนนนี้ในระบบคะแนนด้วย (ถ้าไม่ลบ คะแนนสอบใหม่จะไม่ทับของเดิม)</span>
+      </label>
+      <p class="muted" style="margin:0 0 12px;">ใส่ชื่อผู้ใช้และรหัสผ่านของคุณอีกครั้งเพื่อยืนยัน</p>
+      <div class="form-group">
+        <label for="delUser">ชื่อผู้ใช้</label>
+        <input type="text" id="delUser" autocomplete="off" autocapitalize="none" required>
+      </div>
+      <div class="form-group">
+        <label for="delPass">รหัสผ่าน</label>
+        <input type="password" id="delPass" autocomplete="off" required>
+      </div>
+      <p id="delMsg" role="alert" style="margin:0 0 12px; color:var(--error);"></p>
+      <div class="btn-group keep" style="justify-content:flex-end;">
+        <button type="button" id="delCancel" class="btn btn-text" onclick="$('delDialog').close()">ไม่ลบ</button>
+        <button type="submit" class="btn btn-danger i-delete">ลบคะแนน</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="busyBar" class="busy-bar hidden"><span></span></div>
+  <div id="busyPill" class="busy-pill hidden" role="status"></div>
+
   <footer class="footer">
     <p>ผู้พัฒนาระบบ <strong>ครูณัฐกฤษฏ์ จันทร์รุ่งเรือง</strong></p>
     <p>ครูประจำสาขาวิชาดิจิทัลกราฟิก ศิลปกรรมและเศรษฐกิจสร้างสรรค์</p>
@@ -693,6 +744,62 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
     let isExamActive = false;
     let isSubmitting = false;
     let allScoresCache = [];
+
+    // ================= แสดงการทำงานของระบบ =================
+    // ทุกครั้งที่ติดต่อเซิร์ฟเวอร์: แถบด้านบน ข้อความด้านล่าง และวงหมุนในปุ่มที่กด
+    const BUSY_TEXT = {
+      getStudents: 'กำลังโหลดรายชื่อ...', getAvailableSubjects: 'กำลังค้นหาวิชาที่เปิดสอบ...', getExams: 'กำลังโหลดข้อสอบ...',
+      getScores: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
+      getLinkData: 'กำลังโหลดวิชาและข้อสอบ...', createExam: 'กำลังบันทึกข้อสอบ...', getExamSet: 'กำลังเปิดข้อสอบ...',
+      deleteExam: 'กำลังลบข้อสอบ...', setExamOpen: 'กำลังเปลี่ยนสถานะข้อสอบ...', saveLink: 'กำลังเชื่อมคะแนน...',
+      deleteLink: 'กำลังยกเลิกการเชื่อม...', resyncLink: 'กำลังดึงคะแนน...', uploadStudents: 'กำลังบันทึกรายชื่อ...',
+      deleteStudent: 'กำลังลบรายชื่อ...', deleteScores: 'กำลังตรวจรหัสผ่านและลบคะแนน...'
+    };
+    const busyJobs = [];
+    let lastButton = null;
+    document.addEventListener('click', e => { lastButton = e.target.closest('button'); }, true);
+
+    function renderBusy() {
+      const on = busyJobs.length > 0;
+      document.getElementById('busyBar').classList.toggle('hidden', !on);
+      const pill = document.getElementById('busyPill');
+      pill.classList.toggle('hidden', !on);
+      pill.innerText = on ? busyJobs[busyJobs.length - 1].text : '';
+      // กล่องยืนยันอยู่ชั้นบนสุดของหน้า จึงต้องย้ายตัวแสดงสถานะเข้าไปด้วย
+      const home = document.querySelector('dialog[open]') || document.body;
+      if (pill.parentNode !== home) home.append(document.getElementById('busyBar'), pill);
+    }
+
+    async function busy(text, work) {
+      const job = { text, button: lastButton };
+      lastButton = null;
+      busyJobs.push(job);
+      if (job.button) { job.button.classList.add('is-busy'); job.button.setAttribute('aria-busy', 'true'); }
+      renderBusy();
+      try { return await work(); } finally {
+        busyJobs.splice(busyJobs.indexOf(job), 1);
+        if (job.button) { job.button.classList.remove('is-busy'); job.button.removeAttribute('aria-busy'); }
+        renderBusy();
+      }
+    }
+
+    function api(url, options) {
+      let action = (String(url).match(/[?&]action=(\w+)/) || [])[1];
+      if (options && options.body) { try { action = JSON.parse(options.body).action; } catch (e) {} }
+      return busy(BUSY_TEXT[action] || 'กำลังทำงาน...', async () => {
+        const res = await fetch(url, options);
+        const text = await res.text(); // รอข้อมูลมาครบก่อนจึงหยุดแสดงการโหลด
+        return { json: async () => JSON.parse(text) };
+      });
+    }
+
+    // งานในเครื่อง เช่น อ่านหรือสร้างไฟล์ Excel: รอให้หน้าจอแสดงสถานะก่อนเริ่มทำ
+    function busyLocal(text, work) {
+      return busy(text, async () => {
+        await new Promise(r => setTimeout(r, 250));
+        return work();
+      });
+    }
 
     function renderThemeBtn() {
       const dark = document.documentElement.dataset.theme === 'dark';
@@ -731,7 +838,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
     async function loadStudentsCache() {
       const container = document.getElementById('studentRosterContainer');
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(r => r.json());
+        const res = await api(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(r => r.json());
         if (res.status === 'success' && Array.isArray(res.data)) {
           studentsCache = res.data;
           const detectedSpan = document.getElementById('detectedSheetName');
@@ -846,7 +953,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
       verifyBtn.innerText = 'กำลังตรวจสอบ...';
 
       try {
-        const r = await fetch(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(res => res.json());
+        const r = await api(GOOGLE_SCRIPT_URL + "?action=getStudents&op=getStudents").then(res => res.json());
         if (r.status === 'success' && Array.isArray(r.data)) studentsCache = r.data;
       } catch(e) {}
 
@@ -879,7 +986,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
       select.innerHTML = '<option value="">⏳ กำลังโหลดวิชาที่เปิดสอบ...</option>';
 
       try {
-        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getAvailableSubjects&op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
+        const res = await api(`${GOOGLE_SCRIPT_URL}?action=getAvailableSubjects&op=getAvailableSubjects&level=${encodeURIComponent(studentLevel)}`).then(r => r.json());
         if (res.status === 'success' && Array.isArray(res.data) && res.data.length > 0) {
           select.innerHTML = '<option value="">-- กรุณาเลือกรายวิชา --</option>' + 
             res.data.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
@@ -917,7 +1024,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 
       try {
         const url = `${GOOGLE_SCRIPT_URL}?action=getExams&op=getExams&subject=${encodeURIComponent(subject)}&level=${encodeURIComponent(studentLevel)}`;
-        const res = await fetch(url).then(r => r.json());
+        const res = await api(url).then(r => r.json());
 
         if (res.status === 'success' && res.data && res.data.length > 0) {
           currentExamQuestions = res.data;
@@ -1138,7 +1245,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
       const subject = document.getElementById('studentSubjectSelect').value;
 
       try {
-        const saved = await fetch(GOOGLE_SCRIPT_URL, {
+        const saved = await api(GOOGLE_SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -1185,7 +1292,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
       document.getElementById('studentSummarySection').classList.remove('hidden');
       body.innerHTML = '<tr><td colspan="3">กำลังโหลด...</td></tr>';
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
+        const res = await api(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
         if (res.status !== 'success') throw new Error(res.message);
         body.innerHTML = res.data.filter(s => String(s.studentId).trim() === sid).map(s => `
           <tr><td>${escapeHtml(s.subject)}</td><td>${escapeHtml(reportTime(s.timestamp))}</td><td class="num">${Number(s.score) || 0}/${Number(s.total) || 0}</td></tr>`).join('');
@@ -1223,7 +1330,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
     }
 
     async function teacherPost(body) {
-      const res = await fetch(GOOGLE_SCRIPT_URL, {
+      const res = await api(GOOGLE_SCRIPT_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ ...body, token: teacherSession ? teacherSession.token : '' })
@@ -1709,7 +1816,9 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
       const input = $('examFileInput');
       const file = input.files[0];
       if (!file) return;
+      busyLocal('กำลังอ่านไฟล์ Excel...', () => new Promise(done => {
       const reader = new FileReader();
+      reader.onloadend = () => done();
       reader.onload = e => {
         input.value = '';
         let rows;
@@ -1728,6 +1837,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
         $('importMsg').innerText = `นำเข้าแล้ว ${added.length} ข้อ` + (bad ? ` มี ${bad} ข้อที่ต้องแก้ (กรอบสีแดง)` : ' ครบทุกข้อ');
       };
       reader.readAsArrayBuffer(file);
+      }));
     }
 
     function renderPreview() {
@@ -1790,10 +1900,11 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 
     // ================= รายงานสรุปผลคะแนน =================
     async function fetchScoreReport() {
+      $('reportMsg').innerText = '';
       const container = document.getElementById('scoreReportContent');
       container.innerHTML = '<p style="color:var(--on-surface-variant);">⏳ กำลังโหลดรายงานสรุปผลคะแนนสด...</p>';
       try {
-        const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
+        const res = await api(GOOGLE_SCRIPT_URL + "?action=getScores&op=getScores").then(r => r.json());
         if (res.status !== 'success') throw new Error(res.message);
         // ข้อมูลเรียงจากล่าสุดไปเก่าสุด และแยก "วิชา (ชุดข้อสอบ)" ออกเป็น 2 ส่วน
         allScoresCache = (res.data || []).map(s => {
@@ -1860,7 +1971,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
     }
 
     function renderReport() {
-      const rows = filterReport();
+      const rows = reportRows = filterReport();
       const container = document.getElementById('scoreReportContent');
       const people = new Set(rows.map(r => String(r.studentId).trim())).size;
       document.getElementById('rpCount').innerText = `${people} คน ${rows.length} รายการ`;
@@ -1872,12 +1983,14 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
 
       if (!rows.length) {
         container.innerHTML = '<p style="color:var(--on-surface-variant); text-align:center;">ยังไม่มีข้อมูลคะแนนสอบ</p>';
+        updatePicked();
         return;
       }
       container.innerHTML = `
         <table class="stack">
           <thead>
             <tr>
+              <th class="no-print"><label class="check-row" style="min-height:0;"><input type="checkbox" id="delAll" aria-label="เลือกทั้งหมด" onchange="pickAllScores(this.checked)"> เลือก</label></th>
               <th>ที่</th>
               <th>รหัสนักศึกษา</th>
               <th>ชื่อ - นามสกุล</th>
@@ -1892,6 +2005,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
           </thead>
           <tbody>${rows.map((r, i) => `
             <tr>
+              <td class="no-print">${canDelete(r) ? `<input type="checkbox" class="del-pick" data-i="${i}" aria-label="เลือกคะแนนของ ${escapeHtml(r.name)}" onchange="updatePicked()">` : '<span class="muted">-</span>'}</td>
               <td class="hide-sm">${i + 1}</td>
               <td><strong>${escapeHtml(r.studentId)}</strong></td>
               <td>${escapeHtml(r.name)}</td>
@@ -1906,7 +2020,77 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
           </tbody>
         </table>`;
       labelCells(container);
+      updatePicked();
     }
+
+    // ================= ลบคะแนนสอบ =================
+    let reportRows = [], deleteQueue = [];
+
+    function canDelete(r) { return !!r.row && linkState.catalog.some(c => sameText(c.subject, r.subj) || sameText(c.subject, r.full)); }
+
+    function pickedRows() {
+      return [...document.querySelectorAll('.del-pick:checked')].map(c => reportRows[c.dataset.i]);
+    }
+
+    function pickAllScores(on) {
+      document.querySelectorAll('.del-pick').forEach(c => { c.checked = on; });
+      updatePicked();
+    }
+
+    function updatePicked() {
+      const all = document.querySelectorAll('.del-pick').length, n = pickedRows().length;
+      $('delBtn').disabled = !n;
+      $('delBtn').innerText = n ? `ลบที่เลือก (${n})` : 'ลบที่เลือก';
+      $('delBar').classList.toggle('hidden', !all);
+      const head = $('delAll');
+      if (head) { head.checked = all > 0 && n === all; head.indeterminate = n > 0 && n < all; head.disabled = !all; }
+    }
+
+    function openDeleteScores() {
+      const picked = pickedRows();
+      if (!picked.length) return;
+      // ถ้าแสดงเฉพาะครั้งล่าสุด ให้ลบทุกครั้งของข้อสอบชุดนั้น ไม่อย่างนั้นครั้งก่อนจะโผล่ขึ้นมาแทน
+      const every = $('rpLatest').checked;
+      const sameTest = (a, b) => String(a.studentId).trim() === String(b.studentId).trim() && a.full === b.full && a.type === b.type;
+      deleteQueue = every ? allScoresCache.filter(x => picked.some(r => sameTest(r, x))) : picked;
+      $('delList').innerHTML = picked.map(r => {
+        const times = every ? deleteQueue.filter(x => sameTest(r, x)).length : 1;
+        return `<li>${escapeHtml(r.studentId)} ${escapeHtml(r.name)} · ${escapeHtml(r.full)} · ${Number(r.score) || 0}/${Number(r.total) || 0}${times > 1 ? ` (ลบทั้ง ${times} ครั้งที่สอบ)` : ''}</li>`;
+      }).join('');
+      $('delTitle').innerText = `ยืนยันการลบคะแนน ${picked.length} รายการ`;
+      ['delUser', 'delPass'].forEach(id => { $(id).value = ''; });
+      $('delAlso').checked = true;
+      $('delMsg').innerText = '';
+      $('delDialog').showModal();
+      $('delUser').focus();
+    }
+
+    async function confirmDeleteScores() {
+      if ($('delDialog').dataset.busy) return;
+      $('delDialog').dataset.busy = '1';
+      $('delMsg').innerText = '';
+      $('delCancel').disabled = true;
+      try {
+        const res = await teacherPost({
+          action: 'deleteScores', username: $('delUser').value, password: $('delPass').value, alsoScore: $('delAlso').checked,
+          items: deleteQueue.map(r => ({ row: r.row, studentId: r.studentId, subject: r.full, score: r.score }))
+        });
+        if (res.code === 'AUTH') { $('delDialog').close(); return; }
+        if (res.status !== 'success') throw new Error(res.message);
+        $('delDialog').close();
+        await fetchScoreReport();
+        $('reportMsg').innerText = `✅ ลบคะแนนสอบแล้ว ${res.deleted} รายการ` + (res.cleared ? ` และลบในระบบคะแนน ${res.cleared} รายการ` : '') +
+          (res.kept ? `\n⚠️ ไม่ได้ลบในระบบคะแนน ${res.kept} รายการ เพราะครูแก้คะแนนเอง` : '');
+      } catch (err) {
+        $('delMsg').innerText = err.message;
+      } finally {
+        $('delPass').value = '';
+        $('delCancel').disabled = false;
+        delete $('delDialog').dataset.busy;
+      }
+    }
+    $('delDialog').addEventListener('close', () => { $('delPass').value = ''; renderBusy(); });
+    $('delDialog').addEventListener('cancel', e => { if ($('delDialog').dataset.busy) e.preventDefault(); });
 
     // ================= เชื่อมข้อสอบกับระบบคะแนน =================
     let linkState = { settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
@@ -1924,6 +2108,7 @@ body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: col
         renderLinks();
         ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.remove('hidden'));
         renderExamHome();
+        if (action === 'getLinkData' && allScoresCache.length) renderReport(); // รู้แล้วว่าวิชาไหนเป็นของครูคนนี้
         const r = res.result;
         if (action === 'createExam') {
           show(`✅ ระบบข้อสอบ: "${r.exam}" ชั้น ${r.level} บันทึกแล้ว ${r.inserted} ข้อ\n✅ ระบบคะแนน: งาน "${r.work}" เต็ม ${r.full} คะแนน เชื่อมแล้ว\n${r.open ? '🟢 เปิดให้นักเรียนสอบแล้ว' : '⏸️ ยังปิดอยู่ กด "เปิดสอบ" เมื่อพร้อม'}`, true);
