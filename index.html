@@ -373,7 +373,10 @@
           <div class="form-group">
             <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
           </div>
-          <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักศึกษา</button>
+          <div class="btn-group">
+            <button class="btn btn-success" onclick="processStudentUpload()">🚀 ยืนยันอัปโหลดรายชื่อนักศึกษา</button>
+            <button class="btn btn-outline" onclick="downloadTemplate('students')">📥 ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
+          </div>
         </div>
 
         <!-- กล่องอัปโหลดข้อสอบ -->
@@ -416,7 +419,10 @@
             </label>
           </div>
 
-          <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
+          <div class="btn-group">
+            <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
+            <button class="btn btn-outline" onclick="downloadTemplate('exams')">📥 ดาวน์โหลดแบบฟอร์มข้อสอบ (Excel)</button>
+          </div>
         </div>
 
         <!-- เชื่อมข้อสอบกับระบบคะแนน -->
@@ -893,6 +899,57 @@
       } catch (err) {}
     }
 
+    // ================= แบบฟอร์ม Excel =================
+    // แท็บแรกว่างไว้ให้กรอก (ระบบอ่านเฉพาะแท็บแรก) ตัวอย่างและคำแนะนำอยู่แท็บถัดไป
+    const TEMPLATES = {
+      students: {
+        file: 'แบบฟอร์มรายชื่อนักศึกษา.xlsx',
+        sheet: 'รายชื่อ',
+        head: ['Student_ID', 'Full_Name', 'Class_Level'],
+        widths: [18, 34, 16],
+        samples: [['69000000001', 'นายตัวอย่าง หนึ่ง', 'ปวช.1'], ['69000000002', 'นางสาวตัวอย่าง สอง', 'ปวส.1']],
+        notes: [
+          'กรอกข้อมูลในแท็บแรก 1 คนต่อ 1 แถว และห้ามแก้ชื่อหัวตาราง',
+          'Class_Level ใช้ค่าใดค่าหนึ่ง: ปวช.1, ปวช.2, ปวช.3, ปวส.1, ปวส.2, ปริญญาตรี',
+          'ถ้าเว้น Class_Level ว่าง ระบบจะบันทึกเป็น ปริญญาตรี',
+          'รหัสที่มีอยู่แล้วจะถูกอัปเดตข้อมูล ไม่เพิ่มซ้ำ'
+        ]
+      },
+      exams: {
+        file: 'แบบฟอร์มข้อสอบ.xlsx',
+        sheet: 'ข้อสอบ',
+        head: ['Question', 'Choice_A', 'Choice_B', 'Choice_C', 'Choice_D', 'Answer_Key'],
+        widths: [50, 24, 24, 24, 24, 12],
+        samples: [['1 สัปดาห์มีกี่วัน', '5 วัน', '6 วัน', '7 วัน', '8 วัน', 'C'], ['ข้อใดเป็นสีขั้นที่ 1', 'แดง', 'เขียว', 'ม่วง', 'ส้ม', 'ก']],
+        notes: [
+          'กรอกข้อมูลในแท็บแรก 1 ข้อต่อ 1 แถว และห้ามแก้ชื่อหัวตาราง',
+          'Answer_Key ใช้ A B C D หรือ ก ข ค ง หรือ 1 2 3 4',
+          'ไม่ต้องใส่วิชาและระดับชั้นในไฟล์ ให้เลือกที่หน้าเว็บตอนอัปโหลด'
+        ]
+      }
+    };
+
+    function downloadTemplate(type) {
+      const t = TEMPLATES[type];
+      const wb = XLSX.utils.book_new();
+      const add = (name, rows, widths) => {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols'] = widths.map(w => ({ wch: w }));
+        XLSX.utils.book_append_sheet(wb, ws, name);
+      };
+      add(t.sheet, [t.head], t.widths);
+      add('ตัวอย่าง', [t.head, ...t.samples], t.widths);
+      add('คำแนะนำ', t.notes.map((n, i) => [`${i + 1}. ${n}`]), [90]);
+      XLSX.writeFile(wb, t.file);
+    }
+
+    // กันไฟล์ว่างหรือหัวตารางผิด ไม่ให้ลบข้อสอบเดิมโดยไม่มีของใหม่แทน
+    function hasRows(rows, ...columns) {
+      const ok = rows.some(r => columns.some(c => String(r[c] ?? '').trim()));
+      if (!ok) alert('❌ ไม่พบข้อมูลในแท็บแรกของไฟล์\nกรุณากรอกข้อมูลในแท็บแรก และใช้หัวตารางตามแบบฟอร์ม');
+      return ok;
+    }
+
     function processStudentUpload() {
       const fileInput = document.getElementById('studentFileInput');
       if (!fileInput.files.length) { alert('กรุณาเลือกไฟล์รายชื่อก่อน'); return; }
@@ -903,6 +960,7 @@
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
           const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+          if (!hasRows(rows, 'Student_ID', 'รหัสนักศึกษา', 'รหัสประจำตัว')) return;
 
           const res = await fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
@@ -935,6 +993,7 @@
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
           const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+          if (!hasRows(rows, 'Question', 'คำถาม')) return;
 
           const clearOld = document.getElementById('clearOldExams').checked;
 
