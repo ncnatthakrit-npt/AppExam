@@ -456,10 +456,14 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         <!-- ข้อสอบของฉัน -->
         <div id="tabExams">
           <div id="examHome" class="card no-print">
-            <div class="row">
-              <h3>ข้อสอบของฉัน</h3>
-              <button class="btn link-btn i-plus" onclick="if (draftOk()) openEditor()">สร้างข้อสอบ</button>
+            <h3>เพิ่มข้อสอบใหม่</h3>
+            <p class="muted" style="margin:4px 0 16px;">อัปโหลดไฟล์ที่มีอยู่แล้ว หรือพิมพ์เองในระบบก็ได้ ทั้ง 2 แบบแก้ไขต่อได้ก่อนบันทึก</p>
+            <div class="btn-group">
+              <button class="btn link-btn i-upload" onclick="if (draftOk()) $('homeFileInput').click()">อัปโหลดข้อสอบ (Excel)</button>
+              <button class="btn btn-tonal link-btn i-edit" onclick="if (draftOk()) openEditor()">พิมพ์ข้อสอบเอง</button>
+              <button class="btn btn-text i-download" onclick="busyLocal('กำลังสร้างแบบฟอร์ม...', () => downloadTemplate('exams'))">ดาวน์โหลดแบบฟอร์ม</button>
             </div>
+            <input type="file" id="homeFileInput" class="hidden" accept=".xlsx, .xls, .csv" aria-label="ไฟล์ข้อสอบ" onchange="importExamFile(this)">
             <div id="draftBox" class="note note-warn row hidden" style="margin-top:16px;">
               <span id="draftText"></span>
               <div class="btn-group keep">
@@ -468,6 +472,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
               </div>
             </div>
             <p id="linkMsg" role="status" style="margin:12px 0 0; white-space:pre-line;"></p>
+            <h3 style="margin-top:24px; padding-top:20px; border-top:1px solid var(--outline-variant);">ข้อสอบของฉัน</h3>
             <div id="linkPanel" class="hidden"><div id="examList"></div></div>
 
             <details id="linkManage" class="hidden" style="margin-top:16px; border-top:1px solid var(--outline-variant); padding-top:8px;">
@@ -499,6 +504,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             <ol class="steps"><li>1. ข้อมูลข้อสอบ</li><li>2. ใส่คำถาม</li><li>3. ตรวจและบันทึก</li></ol>
 
             <div id="edStep1">
+              <p id="edFileNote" class="note note-primary hidden" role="status" style="margin:0 0 16px;"></p>
               <div class="grid">
                 <div class="form-group">
                   <label for="exLevel">ระดับชั้น</label>
@@ -534,10 +540,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
                 <strong>มีไฟล์ข้อสอบอยู่แล้ว?</strong>
                 <p style="margin:4px 0 12px;">เลือกไฟล์ Excel ตามแบบฟอร์ม คำถามจะมาต่อท้ายด้านล่างให้ตรวจและแก้ได้ก่อนบันทึก</p>
                 <div class="btn-group">
-                  <button class="btn btn-tonal i-upload" onclick="document.getElementById('examFileInput').click()">นำเข้าจาก Excel</button>
+                  <button class="btn btn-tonal i-upload" onclick="document.getElementById('examFileInput').click()">อัปโหลดจาก Excel</button>
                   <button class="btn btn-text i-download" onclick="busyLocal('กำลังสร้างแบบฟอร์ม...', () => downloadTemplate('exams'))">ดาวน์โหลดแบบฟอร์ม</button>
                 </div>
-                <input type="file" id="examFileInput" class="hidden" accept=".xlsx, .xls, .csv" onchange="importExamFile()">
+                <input type="file" id="examFileInput" class="hidden" accept=".xlsx, .xls, .csv" onchange="importExamFile(this)">
                 <p id="importMsg" role="status" style="margin:8px 0 0;"></p>
               </div>
               <div id="edQuestions"></div>
@@ -1553,7 +1559,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       if (!linkState.catalog.length) {
         box.innerHTML = '<p class="muted">ยังไม่มีวิชาของคุณในระบบคะแนน กรุณาเพิ่มวิชาที่ระบบคะแนนก่อน แล้วกด "โหลดข้อมูลใหม่" ในตั้งค่าเพิ่มเติม</p>';
       } else if (!myExams.length) {
-        box.innerHTML = '<p class="muted" style="padding:24px 0; text-align:center;">ยังไม่มีข้อสอบ กด "สร้างข้อสอบ" เพื่อเริ่มชุดแรก</p>';
+        box.innerHTML = '<p class="muted" style="padding:24px 0; text-align:center;">ยังไม่มีข้อสอบ เริ่มชุดแรกได้จากปุ่มด้านบน</p>';
       } else {
         box.innerHTML = myExams.map((x, i) => `
           <div class="exam-item">
@@ -1612,6 +1618,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       ['exLevel', 'exSubject', 'exName'].forEach(id => { $(id).disabled = !!ed.editing; });
       $('edTitle').innerText = ed.editing ? `แก้ไขข้อสอบ: ${examSubjectOf(currentExamForm().cat || { subject: f.subject }, f.examName)}` : 'สร้างข้อสอบ';
       $('importMsg').innerText = '';
+      $('edFileNote').classList.add('hidden');
       $('edSaved').innerText = '';
       $('examHome').classList.add('hidden');
       $('examEditor').classList.remove('hidden');
@@ -1812,8 +1819,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       renderQuestions();
     }
 
-    function importExamFile() {
-      const input = $('examFileInput');
+    // ใช้ทั้งปุ่มหน้าแรก (เปิดชุดใหม่ให้) และปุ่มในขั้นที่ 2 (ต่อท้ายชุดที่ทำอยู่)
+    function importExamFile(input) {
       const file = input.files[0];
       if (!file) return;
       busyLocal('กำลังอ่านไฟล์ Excel...', () => new Promise(done => {
@@ -1830,11 +1837,17 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         const get = (r, ...names) => names.map(n => r[n]).find(v => String(v ?? '').trim() !== '');
         const added = rows.map(r => toQuestion([get(r, 'Question', 'คำถาม'), get(r, 'Choice_A', 'ตัวเลือก_ก'), get(r, 'Choice_B', 'ตัวเลือก_ข'),
           get(r, 'Choice_C', 'ตัวเลือก_ค'), get(r, 'Choice_D', 'ตัวเลือก_ง'), get(r, 'Answer_Key', 'เฉลย')])).filter(q => !isBlankQ(q));
+        const fresh = !ed;
+        if (fresh) openEditor();
         ed.questions = ed.questions.filter(q => !isBlankQ(q)).concat(added);
         ed.showErrors = true;
         renderQuestions();
         const bad = added.filter(q => problemsOf(q).length).length;
-        $('importMsg').innerText = `นำเข้าแล้ว ${added.length} ข้อ` + (bad ? ` มี ${bad} ข้อที่ต้องแก้ (กรอบสีแดง)` : ' ครบทุกข้อ');
+        if (fresh) {
+          $('edFileNote').innerText = `อ่านไฟล์แล้ว ${added.length} ข้อ กรอกข้อมูลด้านล่างให้ครบ แล้วกด "ถัดไป" เพื่อตรวจคำถาม`;
+          $('edFileNote').classList.remove('hidden');
+        }
+        $('importMsg').innerText = `อัปโหลดแล้ว ${added.length} ข้อ` + (bad ? ` มี ${bad} ข้อที่ต้องแก้ (กรอบสีแดง)` : ' ครบทุกข้อ');
       };
       reader.readAsArrayBuffer(file);
       }));
