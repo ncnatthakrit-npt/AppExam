@@ -419,6 +419,40 @@
           <button class="btn btn-success" onclick="processExamUpload()">🚀 ยืนยันอัปโหลดข้อสอบ</button>
         </div>
 
+        <!-- เชื่อมข้อสอบกับระบบคะแนน -->
+        <div class="card no-print" style="border:2px solid #5eead4;">
+          <h3 style="margin:0 0 0.25rem 0;">🔗 เชื่อมข้อสอบกับระบบคะแนน</h3>
+          <p style="font-size:0.9rem; color:#64748b;">เลือกว่าคะแนนข้อสอบชุดไหนลงงานไหน ตั้งครั้งเดียว จากนั้นคะแนนจะเข้าเองเมื่อนักศึกษาส่งข้อสอบ</p>
+
+          <div id="linkPinBox" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <input type="password" id="linkPin" aria-label="รหัสเชื่อมคะแนน" placeholder="รหัสเชื่อมคะแนน" autocomplete="off" style="flex:1; min-width:200px;">
+            <button class="btn link-btn" onclick="callLink('getLinkData')">เปิดหน้าเชื่อม</button>
+          </div>
+
+          <div id="linkPanel" class="hidden">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0 1rem;">
+              <div class="form-group">
+                <label for="linkSubject">1. วิชาในระบบข้อสอบ</label>
+                <select id="linkSubject"></select>
+              </div>
+              <div class="form-group">
+                <label for="linkType">2. ประเภทการสอบ</label>
+                <select id="linkType">
+                  <option value="Post-test">Post-test (หลังเรียน)</option>
+                  <option value="Pre-test">Pre-test (ก่อนเรียน)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="linkWork">3. งานในระบบคะแนนที่จะให้คะแนนลง</label>
+              <select id="linkWork"></select>
+            </div>
+            <button class="btn btn-success link-btn" onclick="saveLink()">🔗 เชื่อมข้อสอบ</button>
+            <div id="linkList" style="overflow-x:auto;"></div>
+          </div>
+          <p id="linkMsg" role="status" style="font-size:0.9rem; margin:0.75rem 0 0;"></p>
+        </div>
+
         <!-- รายงานคะแนนและพิมพ์สรุป -->
         <div class="card" id="printableReportCard">
           <div class="print-only-header">
@@ -454,6 +488,7 @@
     let examTimerInterval = null;
     let secondsLeft = 0;
     let isExamActive = false;
+    let isSubmitting = false;
     let allScoresCache = [];
 
     function switchTab(tab) {
@@ -763,8 +798,10 @@
     }
 
     async function submitExam(isAuto = false) {
+      if (isSubmitting) return;
       if (!isAuto && !confirm('คุณต้องการส่งข้อสอบและบันทึกคะแนนใช่หรือไม่?')) return;
-      isExamActive = false;
+      isSubmitting = true;
+      document.querySelectorAll('#questionList input').forEach(r => r.disabled = true);
       clearInterval(examTimerInterval);
       document.getElementById('timerBar').style.display = 'none';
 
@@ -781,7 +818,7 @@
       const testType = document.getElementById('testTypeSelect').value;
 
       try {
-        await fetch(GOOGLE_SCRIPT_URL, {
+        const saved = await fetch(GOOGLE_SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
@@ -794,7 +831,9 @@
             score: score,
             total: currentExamQuestions.length
           })
-        });
+        }).then(r => r.json());
+        if (saved.status !== 'success') throw new Error(saved.message);
+        isExamActive = false;
 
         document.getElementById('examPaper').classList.add('hidden');
         document.getElementById('examResult').classList.remove('hidden');
@@ -807,7 +846,9 @@
         document.getElementById('resScore').innerText = score;
         document.getElementById('resTotal').innerText = currentExamQuestions.length;
       } catch (err) {
-        alert('บันทึกคะแนนเสร็จสิ้น');
+        alert('❌ ยังบันทึกคะแนนไม่สำเร็จ อย่าปิดหน้านี้\nกรุณาตรวจสอบอินเทอร์เน็ตแล้วกด "ส่งข้อสอบ" ด้านล่างอีกครั้ง');
+      } finally {
+        isSubmitting = false;
       }
     }
 
@@ -966,6 +1007,95 @@
       } catch (err) {
         container.innerHTML = '<p style="color:red;">โหลดรายงานไม่สำเร็จ: ' + escapeHtml(err.message) + '</p>';
       }
+    }
+
+    // ================= เชื่อมข้อสอบกับระบบคะแนน =================
+    let linkState = { subjects: [], works: [], links: [] };
+
+    async function callLink(action, link) {
+      const pin = document.getElementById('linkPin').value.trim();
+      const msg = document.getElementById('linkMsg');
+      const show = (text, ok) => { msg.style.color = ok ? '#15803d' : '#dc2626'; msg.innerText = text; };
+      if (!pin) { show('กรุณากรอกรหัสเชื่อมคะแนน'); return; }
+
+      const buttons = () => document.querySelectorAll('.link-btn');
+      buttons().forEach(b => b.disabled = true);
+      show('⏳ กำลังดำเนินการ...', true);
+      try {
+        const res = await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, pin, link })
+        }).then(r => r.json());
+        if (res.status !== 'success') {
+          const old = String(res.message || '').includes('Unknown POST action');
+          throw new Error(old ? 'Apps Script ยังเป็นรุ่นเก่า กรุณา Deploy เป็นเวอร์ชันใหม่' : res.message);
+        }
+        linkState = res;
+        renderLinks();
+        document.getElementById('linkPinBox').classList.add('hidden');
+        document.getElementById('linkPanel').classList.remove('hidden');
+        const r = res.result;
+        show(r ? `✅ ลงคะแนนแล้ว ${r.ok} คน` + (r.skipped ? `, ไม่ได้ลง ${r.skipped} คน (ดูเหตุผลที่ช่อง Sync ในแท็บ Scores ของชีตข้อสอบ)` : '')
+          : action === 'deleteLink' ? '✅ ยกเลิกการเชื่อมแล้ว คะแนนที่ลงไปแล้วยังอยู่' : '', true);
+      } catch (err) {
+        show('❌ ' + err.message);
+      } finally {
+        buttons().forEach(b => b.disabled = false);
+      }
+    }
+
+    function renderLinks() {
+      const fill = (id, first, items) => {
+        const sel = document.getElementById(id);
+        const before = sel.value;
+        sel.innerHTML = '';
+        sel.add(new Option(first, ''));
+        items.forEach(o => { sel.add(o); });
+        sel.value = before;
+        if (sel.selectedIndex < 0) sel.value = '';
+      };
+      fill('linkSubject', '-- เลือกวิชา --', linkState.subjects.map(s => new Option(s, s)));
+      fill('linkWork', '-- เลือกงาน --', linkState.works.map((w, i) => {
+        const ready = w.full > 0 && w.teacher;
+        const o = new Option(`${w.level} | ${w.subject} | ${w.name} | ${w.teacher || 'ไม่มีชื่อครู'} | ` + (w.full > 0 ? `เต็ม ${w.full}` : 'ยังไม่มีคะแนนเต็ม'), i);
+        o.disabled = !ready;
+        return o;
+      }));
+
+      const box = document.getElementById('linkList');
+      if (!linkState.links.length) {
+        box.innerHTML = '<p style="color:#64748b;">ยังไม่มีข้อสอบที่เชื่อมไว้</p>';
+        return;
+      }
+      box.innerHTML = '<table><thead><tr><th>ข้อสอบ</th><th>ชั้น</th><th>ลงคะแนนที่งาน</th><th>จัดการ</th></tr></thead><tbody>' +
+        linkState.links.map((l, i) => `
+          <tr>
+            <td>${escapeHtml(l[0])}<br><span class="badge ${l[1] === 'Pre-test' ? 'badge-pre' : 'badge-post'}">${escapeHtml(l[1])}</span></td>
+            <td>${escapeHtml(l[2])}</td>
+            <td>${escapeHtml(l[4])}<br><small style="color:#64748b;">${escapeHtml(l[3])} · ${escapeHtml(l[5])}</small></td>
+            <td><div class="btn-group" style="margin:0;">
+              <button class="btn btn-outline btn-sm link-btn" onclick="callLink('resyncLink', linkState.links[${i}])">🔄 ดึงคะแนนอีกครั้ง</button>
+              <button class="btn btn-danger btn-sm link-btn" onclick="removeLink(${i})">ยกเลิก</button>
+            </div></td>
+          </tr>`).join('') + '</tbody></table>';
+    }
+
+    function saveLink() {
+      const subject = document.getElementById('linkSubject').value;
+      const type = document.getElementById('linkType').value;
+      const workIdx = document.getElementById('linkWork').value;
+      if (!subject || workIdx === '') { alert('กรุณาเลือกวิชาและงานให้ครบ'); return; }
+      const w = linkState.works[workIdx];
+      const same = v => String(v).replace(/\s+/g, '').toLowerCase();
+      const old = linkState.links.find(l => same(l[0]) === same(subject) && l[1] === type && same(l[2]) === same(w.level));
+      if (old && !confirm(`ข้อสอบนี้ของชั้น ${w.level} เชื่อมกับงาน "${old[4]}" อยู่แล้ว\nต้องการเปลี่ยนเป็น "${w.name}" ใช่หรือไม่?`)) return;
+      callLink('saveLink', [subject, type, w.level, w.subject, w.name, w.teacher]);
+    }
+
+    function removeLink(i) {
+      const l = linkState.links[i];
+      if (confirm(`ยกเลิกการเชื่อม "${l[0]}" (${l[1]}) กับงาน "${l[4]}" ใช่หรือไม่?`)) callLink('deleteLink', l);
     }
 
     function printScoreReport() {
