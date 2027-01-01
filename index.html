@@ -376,6 +376,80 @@ details > summary { display: flex; align-items: center; gap: 8px; min-height: 48
           <button class="btn btn-outline btn-sm i-logout" onclick="logoutAdmin()">ออกจากระบบ</button>
         </div>
 
+        <!-- เพิ่มนักศึกษาทีละคน -->
+        <form class="card no-print" onsubmit="event.preventDefault(); addOneStudent();">
+          <h3>เพิ่มนักศึกษา</h3>
+          <p class="muted">กรอกทีละคน ถ้ารหัสมีอยู่แล้ว ระบบจะอัปเดตข้อมูลให้</p>
+          <div class="grid">
+            <div class="form-group">
+              <label for="newStudentId">รหัสนักศึกษา</label>
+              <input type="text" id="newStudentId" inputmode="numeric" autocomplete="off" placeholder="เช่น 69403200201" required>
+            </div>
+            <div class="form-group">
+              <label for="newStudentName">ชื่อ - นามสกุล</label>
+              <input type="text" id="newStudentName" autocomplete="off" required>
+            </div>
+            <div class="form-group">
+              <label for="newStudentLevel">ระดับชั้น</label>
+              <select id="newStudentLevel" required>
+                <option value="">เลือกระดับชั้น</option>
+                <option value="ปวช.1">ปวช.1</option>
+                <option value="ปวช.2">ปวช.2</option>
+                <option value="ปวช.3">ปวช.3</option>
+                <option value="ปวส.1">ปวส.1</option>
+                <option value="ปวส.2">ปวส.2</option>
+                <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
+              </select>
+            </div>
+          </div>
+          <button id="addStudentBtn" type="submit" class="btn i-add">บันทึกนักศึกษา</button>
+          <p id="addStudentMsg" role="status" style="margin:12px 0 0;"></p>
+        </form>
+
+        <!-- อัปโหลดรายชื่อนักศึกษา -->
+        <div class="card no-print">
+          <h3>เพิ่มรายชื่อนักศึกษาจากไฟล์</h3>
+          <p class="muted">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level รหัสที่มีอยู่แล้วจะถูกอัปเดต</p>
+          <div class="form-group">
+            <label for="studentFileInput">ไฟล์รายชื่อ (Excel)</label>
+            <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
+          </div>
+          <div class="btn-group">
+            <button class="btn i-upload" onclick="processStudentUpload()">อัปโหลดรายชื่อ</button>
+            <button class="btn btn-outline i-download" onclick="downloadTemplate('students')">ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
+          </div>
+        </div>
+
+        <!-- รายชื่อนักศึกษา -->
+        <div class="card no-print">
+          <div class="row" style="margin-bottom:16px;">
+            <div>
+              <h3>รายชื่อนักศึกษา</h3>
+              <span class="muted">ทั้งหมด <strong id="studentCountText">0</strong> คน · ชีต <span id="detectedSheetName">-</span></span>
+            </div>
+            <button class="btn btn-text btn-sm i-refresh" onclick="refreshStudentRoster()">โหลดรายชื่อใหม่</button>
+          </div>
+          <div class="grid">
+            <div class="form-group">
+              <label for="searchStudentInput">ค้นหา</label>
+              <input type="text" id="searchStudentInput" placeholder="รหัสหรือชื่อ-นามสกุล" oninput="filterStudentTable()">
+            </div>
+            <div class="form-group">
+              <label for="filterClassLevelSelect">ระดับชั้น</label>
+              <select id="filterClassLevelSelect" onchange="filterStudentTable()">
+                <option value="">ทุกระดับชั้น</option>
+                <option value="ปวช.1">ปวช.1</option>
+                <option value="ปวช.2">ปวช.2</option>
+                <option value="ปวช.3">ปวช.3</option>
+                <option value="ปวส.1">ปวส.1</option>
+                <option value="ปวส.2">ปวส.2</option>
+                <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
+              </select>
+            </div>
+          </div>
+          <div id="studentRosterContainer"><p class="muted">กำลังโหลดรายชื่อนักศึกษา...</p></div>
+        </div>
+
         <!-- สร้างข้อสอบและเชื่อมกับระบบคะแนน -->
         <div class="card no-print">
           <div class="row">
@@ -486,50 +560,6 @@ details > summary { display: flex; align-items: center; gap: 8px; min-height: 48
           </div>
           <div id="scoreReportContent" class="table-wrap">
             <p class="muted">กำลังโหลดคะแนน...</p>
-          </div>
-        </div>
-
-        <!-- รายชื่อนักศึกษา -->
-        <div class="card no-print">
-          <div class="row" style="margin-bottom:16px;">
-            <div>
-              <h3>รายชื่อนักศึกษา</h3>
-              <span class="muted">ทั้งหมด <strong id="studentCountText">0</strong> คน · ชีต <span id="detectedSheetName">-</span></span>
-            </div>
-            <button class="btn btn-text btn-sm i-refresh" onclick="refreshStudentRoster()">โหลดรายชื่อใหม่</button>
-          </div>
-          <div class="grid">
-            <div class="form-group">
-              <label for="searchStudentInput">ค้นหา</label>
-              <input type="text" id="searchStudentInput" placeholder="รหัสหรือชื่อ-นามสกุล" oninput="filterStudentTable()">
-            </div>
-            <div class="form-group">
-              <label for="filterClassLevelSelect">ระดับชั้น</label>
-              <select id="filterClassLevelSelect" onchange="filterStudentTable()">
-                <option value="">ทุกระดับชั้น</option>
-                <option value="ปวช.1">ปวช.1</option>
-                <option value="ปวช.2">ปวช.2</option>
-                <option value="ปวช.3">ปวช.3</option>
-                <option value="ปวส.1">ปวส.1</option>
-                <option value="ปวส.2">ปวส.2</option>
-                <option value="ปริญญาตรี">ปริญญาตรี (ทล.บ.)</option>
-              </select>
-            </div>
-          </div>
-          <div id="studentRosterContainer"><p class="muted">กำลังโหลดรายชื่อนักศึกษา...</p></div>
-        </div>
-
-        <!-- อัปโหลดรายชื่อนักศึกษา -->
-        <div class="card no-print">
-          <h3>เพิ่มรายชื่อนักศึกษาจากไฟล์</h3>
-          <p class="muted">ไฟล์ Excel ที่มีคอลัมน์ Student_ID, Full_Name, Class_Level รหัสที่มีอยู่แล้วจะถูกอัปเดต</p>
-          <div class="form-group">
-            <label for="studentFileInput">ไฟล์รายชื่อ (Excel)</label>
-            <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
-          </div>
-          <div class="btn-group">
-            <button class="btn i-upload" onclick="processStudentUpload()">อัปโหลดรายชื่อ</button>
-            <button class="btn btn-outline i-download" onclick="downloadTemplate('students')">ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
           </div>
         </div>
 
@@ -1166,6 +1196,37 @@ details > summary { display: flex; align-items: center; gap: 8px; min-height: 48
       const ok = rows.some(r => columns.some(c => String(r[c] ?? '').trim()));
       if (!ok) alert('❌ ไม่พบข้อมูลในแท็บแรกของไฟล์\nกรุณากรอกข้อมูลในแท็บแรก และใช้หัวตารางตามแบบฟอร์ม');
       return ok;
+    }
+
+    async function addOneStudent() {
+      const id = document.getElementById('newStudentId');
+      const name = document.getElementById('newStudentName');
+      const level = document.getElementById('newStudentLevel').value;
+      const sid = id.value.trim().replace(/\s+/g, '');
+      const msg = document.getElementById('addStudentMsg');
+      const btn = document.getElementById('addStudentBtn');
+      const show = (text, ok) => { msg.style.color = ok ? 'var(--success)' : 'var(--error)'; msg.innerText = text; };
+      if (!sid || !name.value.trim() || !level) { show('กรุณากรอกข้อมูลให้ครบ'); return; }
+
+      const old = studentsCache.find(s => String(s.studentId).replace(/\s+/g, '') === sid);
+      if (old && !confirm(`รหัส ${sid} มีอยู่แล้ว: ${old.name} (${old.classLevel})\nต้องการแก้เป็น ${name.value.trim()} (${level}) ใช่หรือไม่?`)) return;
+
+      btn.disabled = true;
+      show('กำลังบันทึก...', true);
+      try {
+        const res = await teacherPost({ action: 'uploadStudents', students: [{ Student_ID: sid, Full_Name: name.value.trim(), Class_Level: level }] });
+        if (res.status !== 'success') throw new Error(res.message);
+        show(`${res.updated ? 'แก้ไข' : 'เพิ่ม'} ${name.value.trim()} แล้ว`, true);
+        id.value = '';
+        name.value = '';
+        id.focus();
+        await loadStudentsCache();
+        filterStudentTable();
+      } catch (err) {
+        show('บันทึกไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     function processStudentUpload() {
