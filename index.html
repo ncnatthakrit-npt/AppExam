@@ -796,6 +796,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       getScores: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
       getLinkData: 'กำลังโหลดวิชาและข้อสอบ...', createExam: 'กำลังบันทึกข้อสอบ...', getExamSet: 'กำลังเปิดข้อสอบ...',
       transferScores: 'กำลังโอนคะแนนเข้าระบบคะแนน...',
+      markTransferred: 'กำลังบันทึกที่มาของคะแนน...',
       deleteExam: 'กำลังลบข้อสอบ...', deleteExtraExam: 'กำลังลบข้อสอบ...', setExamOpen: 'กำลังเปลี่ยนสถานะข้อสอบ...', saveLink: 'กำลังเชื่อมคะแนน...',
       deleteLink: 'กำลังยกเลิกการเชื่อม...', resyncLink: 'กำลังดึงคะแนน...', uploadStudents: 'กำลังบันทึกรายชื่อ...',
       deleteStudent: 'กำลังลบรายชื่อ...', deleteScores: 'กำลังตรวจรหัสผ่านและลบคะแนน...'
@@ -1798,15 +1799,22 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
           list.forEach(x => (groups[x.score] = groups[x.score] || []).push({ id: x.id, name: x.name }));
           for (const [score, students] of Object.entries(groups)) await send({ action: 'addGroupScores', ...at, workName, score, students });
           if (list.length) { tf.site = await scoreSite(); d = diffScores(tf.site, sub, workName, full); }
-          return { d, full, linkError, errors };
+          // จดไว้ให้ระบบคะแนนแสดงว่าคะแนนนี้มาจากระบบข้อสอบ
+          let markError = '';
+          if (d.done.length) try {
+            const res = await teacherPost({ action: 'markTransferred', items: d.done.map(x => ({ studentId: x.id, level: at.classLevel, subject: at.subject, work: workName, score: x.score })) });
+            if (res.status !== 'success') markError = res.message;
+          } catch (e) { markError = e.message; }
+          return { d, full, linkError, errors, markError };
         });
-        const { d, full, linkError, errors } = result;
+        const { d, full, linkError, errors, markError } = result;
         const total = tf.match.ready.length;
         const notes = [];
         if (d.add.length) notes.push(`⚠️ ส่งแล้วแต่ระบบคะแนนยังไม่แสดง ${d.add.length} คน`);
         if (d.differ.length) notes.push(`⚠️ คงคะแนนเดิมไว้ ${d.differ.length} คน`);
         if (tf.match.missing.length) notes.push(`⚠️ ไม่ได้โอน ${tf.match.missing.length} คน เพราะไม่พบรหัสในระบบคะแนนชั้นนี้`);
         if (errors.length) notes.push(`❌ ระบบคะแนนแจ้งว่า: ${errors[0]}`);
+        if (markError) notes.push(`ℹ️ คะแนนเข้าแล้ว แต่ป้าย "จากระบบข้อสอบ" ยังไม่ขึ้น (${markError})`);
         if (linkError && d.done.length) notes.push(`ℹ️ โอนครั้งนี้เข้าแล้ว แต่ครั้งต่อไปอาจต้องกดโอนเอง (${linkError})`);
         showTransfer(`${d.done.length ? '✅' : '❌'} ตรวจในระบบคะแนนแล้ว พบคะแนน ${d.done.length} จาก ${total} คน\nชั้น ${at.classLevel} · ${at.subject}\nงาน "${workName}" เต็ม ${full} คะแนน` +
           (notes.length ? '\n\n' + notes.join('\n') : '') + (d.done.length ? '\n\nกด Ctrl + F5 ที่ระบบคะแนนก่อนพิมพ์รายงาน' : ''));
