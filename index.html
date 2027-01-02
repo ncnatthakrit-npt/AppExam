@@ -613,7 +613,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             <button class="btn btn-outline i-refresh" onclick="fetchScoreReport()">โหลดคะแนนใหม่</button>
           </div>
           <div id="delBar" class="row no-print" style="margin-bottom:8px;">
-            <span id="delHint" class="muted">ติ๊กเลือกคะแนนที่ต้องการลบ (ลบได้เฉพาะวิชาของคุณ)</span>
+            <span id="delHint" class="muted">ติ๊กเลือกเพื่อโอนหรือลบเฉพาะบางคน ถ้าไม่ติ๊ก ปุ่มโอนจะโอนทุกคนที่แสดง</span>
             <button id="delBtn" class="btn btn-danger-text btn-sm i-delete" disabled onclick="openDeleteScores()">ลบที่เลือก</button>
           </div>
           <p id="reportMsg" class="no-print" role="status" style="white-space:pre-line; margin:0 0 8px; color:var(--success);"></p>
@@ -793,7 +793,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     // ทุกครั้งที่ติดต่อเซิร์ฟเวอร์: แถบด้านบน ข้อความด้านล่าง และวงหมุนในปุ่มที่กด
     const BUSY_TEXT = {
       getStudents: 'กำลังโหลดรายชื่อ...', getAvailableSubjects: 'กำลังค้นหาวิชาที่เปิดสอบ...', getExams: 'กำลังโหลดข้อสอบ...',
-      getScores: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
+      getScores: 'กำลังโหลดคะแนน...', getTransferred: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
       getLinkData: 'กำลังโหลดวิชาและข้อสอบ...', createExam: 'กำลังบันทึกข้อสอบ...', getExamSet: 'กำลังเปิดข้อสอบ...',
       transferScores: 'กำลังโอนคะแนนเข้าระบบคะแนน...',
       markTransferred: 'กำลังบันทึกที่มาของคะแนน...',
@@ -1661,16 +1661,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
     function transferReport() {
       const show = text => { $('reportMsg').style.color = 'var(--error)'; $('reportMsg').innerText = text; };
-      const mine = reportRows.filter(canDelete);
+      const picked = pickedRows(); // ถ้าติ๊กไว้ โอนเฉพาะที่ติ๊ก
+      const mine = picked.length ? picked : reportRows.filter(canDelete);
       const exams = [...new Set(mine.map(r => r.full))];
       const levels = [...new Set(mine.map(r => levelBase(r.level)))];
       if (!exams.length) { show('⚠️ ไม่มีคะแนนของวิชาคุณในรายการที่แสดงอยู่'); return; }
       if (exams.length > 1 || levels.length > 1) { show('⚠️ โอนได้ครั้งละ 1 ชุดข้อสอบและ 1 ระดับชั้น กรุณาเลือกระดับชั้น วิชา และงานด้านบนก่อน'); return; }
       $('reportMsg').innerText = '';
-      openTransfer(exams[0], levels[0], new Set(mine.map(r => String(r.studentId).trim())));
+      openTransfer(exams[0], levels[0], new Set(mine.map(r => String(r.studentId).trim())), $('rpType').value);
     }
 
-    async function openTransfer(full, level, ids) {
+    // โอนผลสอบครั้งล่าสุดของแต่ละคน ไม่ว่าจะบันทึกเป็น Pre-test หรือ Post-test (type ใช้เมื่อครูกรองประเภทไว้)
+    async function openTransfer(full, level, ids, type) {
       tf = { full, level, ids };
       $('tfExam').innerText = `${full} · ชั้น ${level}`;
       $('tfForm').classList.add('hidden');
@@ -1686,7 +1688,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         if (scores.status !== 'success') throw new Error(scores.message);
         const seen = new Set();
         tf.rows = scores.data.filter(r => sameText(r.subject, full) && levelMatch(r.classLevel, level) && (!ids || ids.has(String(r.studentId).trim())) &&
-          String(r.testType || EXAM_TYPE).trim() === EXAM_TYPE && Number(r.total) > 0 && !seen.has(String(r.studentId).trim()) && seen.add(String(r.studentId).trim()));
+          (!type || String(r.testType || '').trim() === type) && Number(r.total) > 0 && !seen.has(String(r.studentId).trim()) && seen.add(String(r.studentId).trim()));
         tf.site = site;
         tf.subjects = site.subjects.filter(x => sameText(x.TeacherName, teacherSession.name));
         if (!tf.rows.length) throw new Error('ยังไม่มีผลสอบของข้อสอบชุดนี้ให้โอน ต้องมีนักเรียนสอบและกดส่งก่อน');
@@ -1829,9 +1831,17 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     $('tfDialog').addEventListener('close', () => renderBusy());
     $('tfDialog').addEventListener('cancel', e => { if ($('tfDialog').dataset.busy) e.preventDefault(); });
 
+    let sentList = []; // [รหัส, ชั้น, วิชา, งาน, ครู, คะแนน, เวลา] ที่โอนไปแล้ว
+
+    function isSent(r) {
+      if (r.sync === 'OK') return true;
+      const links = linkState.links.filter(l => sameText(l[0], r.full) && levelMatch(l[2], r.level));
+      return sentList.some(t => sameText(t[0], r.studentId) && links.some(l => sameText(l[3], t[2]) && sameText(l[4], t[3])));
+    }
+
     function syncText(r) {
       if (r.sync === undefined || /^ข้าม/.test(r.sync)) return '';
-      return r.sync === 'OK' ? '<br><span class="badge badge-ok no-print">โอนแล้ว</span>' : `<br><span class="badge badge-warn no-print" title="${escapeHtml(r.sync)}">ยังไม่โอน</span>`;
+      return isSent(r) ? '<br><span class="badge badge-ok no-print">โอนแล้ว</span>' : `<br><span class="badge badge-warn no-print" title="${escapeHtml(r.sync)}">ยังไม่โอน</span>`;
     }
 
     async function removeExam(i) {
@@ -2177,6 +2187,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
           const m = full.match(/^(.*?)\s*\(([^()]+)\)$/);
           return { ...s, full, level: String(s.classLevel || '').trim() || '-', subj: m ? m[1].trim() : full, work: m ? m[2].trim() : 'ไม่มีชื่อชุด', type: String(s.testType || '').trim() };
         });
+        try {
+          const sent = await api(GOOGLE_SCRIPT_URL + '?action=getTransferred').then(r => r.json());
+          if (sent.status === 'success') sentList = sent.data;
+        } catch (e) { /* ไม่มีข้อมูลการโอน ใช้สถานะเดิม */ }
         renderReport();
       } catch (err) {
         allScoresCache = [];
