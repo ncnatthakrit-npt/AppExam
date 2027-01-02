@@ -651,6 +651,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
               </select>
             </div>
           </div>
+          <label class="check-row" style="margin-bottom:8px;">
+            <input type="checkbox" id="alsoScoreOne" checked>
+            <span>เพิ่มในระบบคะแนนด้วย</span>
+          </label>
           <button id="addStudentBtn" type="submit" class="btn i-add">บันทึกนักศึกษา</button>
           <p id="addStudentMsg" role="status" style="margin:12px 0 0;"></p>
         </form>
@@ -663,10 +667,23 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             <label for="studentFileInput">ไฟล์รายชื่อ (Excel)</label>
             <input type="file" id="studentFileInput" accept=".xlsx, .xls, .csv">
           </div>
+          <label class="check-row" style="margin-bottom:8px;">
+            <input type="checkbox" id="alsoScoreFile" checked>
+            <span>เพิ่มในระบบคะแนนด้วย</span>
+          </label>
           <div class="btn-group">
             <button class="btn i-upload" onclick="processStudentUpload()">อัปโหลดรายชื่อ</button>
             <button class="btn btn-outline i-download" onclick="busyLocal('กำลังสร้างแบบฟอร์ม...', () => downloadTemplate('students'))">ดาวน์โหลดแบบฟอร์มรายชื่อ (Excel)</button>
           </div>
+        </div>
+
+        <!-- เทียบรายชื่อ 2 ระบบ -->
+        <div class="card no-print">
+          <h3>เทียบรายชื่อกับระบบคะแนน</h3>
+          <p class="muted">ดูว่าใครขาดในระบบไหน หรือชื่อและชั้นไม่ตรงกัน แล้วเติมส่วนที่ขาดได้ ไม่มีการลบรายชื่อ</p>
+          <button class="btn btn-tonal i-swap" onclick="compareRosters()">เทียบรายชื่อ 2 ระบบ</button>
+          <p id="rosterMsg" role="status" style="white-space:pre-line; margin:12px 0 0;"></p>
+          <div id="rosterDiff"></div>
         </div>
 
         <!-- รายชื่อนักศึกษา -->
@@ -821,7 +838,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       busyJobs.push(job);
       if (job.button) { job.button.classList.add('is-busy'); job.button.setAttribute('aria-busy', 'true'); }
       renderBusy();
-      try { return await work(); } finally {
+      const progress = t => { job.text = t; renderBusy(); };
+      try { return await work(progress); } finally {
         busyJobs.splice(busyJobs.indexOf(job), 1);
         if (job.button) { job.button.classList.remove('is-busy'); job.button.removeAttribute('aria-busy'); }
         renderBusy();
@@ -1421,6 +1439,9 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     function logoutAdmin() {
       saveSession(null);
       loadedLinks = false;
+      rosterDiff = null;
+      $('rosterDiff').innerHTML = '';
+      $('rosterMsg').innerText = '';
       linkState = { extras: [], others: [], settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
       if (ed) closeEditor();
       ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -1497,7 +1518,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       try {
         const res = await teacherPost({ action: 'uploadStudents', students: [{ Student_ID: sid, Full_Name: name.value.trim(), Class_Level: level }] });
         if (res.status !== 'success') throw new Error(res.message);
-        show(`${res.updated ? 'แก้ไข' : 'เพิ่ม'} ${name.value.trim()} แล้ว`, true);
+        let text = `✅ ระบบข้อสอบ: ${res.updated ? 'แก้ไข' : 'เพิ่ม'} ${name.value.trim()} แล้ว`;
+        if ($('alsoScoreOne').checked) text += '\n' + await sendToScoreSite([{ studentId: sid, name: name.value.trim(), classLevel: level }]);
+        msg.style.whiteSpace = 'pre-line';
+        show(text, true);
         id.value = '';
         name.value = '';
         id.focus();
@@ -1508,6 +1532,131 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       } finally {
         btn.disabled = false;
       }
+    }
+
+    // ================= รายชื่อ 2 ระบบ =================
+    const idKey = v => String(v ?? '').replace(/\s+/g, '');
+    // ระบบคะแนนเก็บชั้นแบบไม่แยกปี: ปวช.1 → ปวช, ปริญญาตรี → ป.ตรี
+    const SCORE_LEVELS = ['ปวช', 'ปวส', 'ป.ตรี'];
+    const toScoreLevel = v => SCORE_LEVELS.find(l => l === levelBase(v)) || '';
+    const YEARS = { 'ปวช': ['ปวช.1', 'ปวช.2', 'ปวช.3'], 'ปวส': ['ปวส.1', 'ปวส.2'], 'ป.ตรี': ['ปริญญาตรี'] };
+
+    // เพิ่มเฉพาะรหัสที่ระบบคะแนนยังไม่มี ทีละคน แล้วอ่านกลับมาตรวจ คืนข้อความสรุป
+    async function sendToScoreSite(list) {
+      try {
+        return await busy('กำลังตรวจรายชื่อในระบบคะแนน...', async progress => {
+          let site = await scoreSite();
+          const has = new Set((site.students || []).map(x => idKey(x.StudentID)));
+          const fresh = list.filter((x, i) => !has.has(idKey(x.studentId)) && list.findIndex(y => idKey(y.studentId) === idKey(x.studentId)) === i);
+          const ok = fresh.filter(x => toScoreLevel(x.classLevel)), unknown = fresh.filter(x => !toScoreLevel(x.classLevel));
+          for (let i = 0; i < ok.length; i++) {
+            progress(`กำลังเพิ่มในระบบคะแนน ${i + 1}/${ok.length} อย่าปิดหน้านี้...`);
+            await scoreSite({ action: 'addStudent', studentId: idKey(ok[i].studentId), name: ok[i].name, classLevel: toScoreLevel(ok[i].classLevel), teacherName: teacherSession.name });
+          }
+          let missing = [];
+          if (ok.length) {
+            progress('กำลังตรวจผล...');
+            site = await scoreSite();
+            const now = new Set(site.students.map(x => idKey(x.StudentID)));
+            missing = ok.filter(x => !now.has(idKey(x.studentId)));
+          }
+          const lines = [`${missing.length ? '⚠️' : '✅'} ระบบคะแนน: เพิ่มใหม่ ${ok.length - missing.length} คน, มีอยู่แล้ว ${list.length - fresh.length} คน`];
+          if (missing.length) lines.push(`⚠️ เพิ่มไม่สำเร็จ ${missing.length} คน: ${missing.slice(0, 10).map(x => x.studentId).join(', ')}`);
+          if (unknown.length) lines.push(`⚠️ ไม่ได้เพิ่ม ${unknown.length} คน เพราะระบบคะแนนไม่มีชั้นนี้: ${[...new Set(unknown.map(x => x.classLevel))].join(', ')}`);
+          return lines.join('\n');
+        });
+      } catch (e) { return `⚠️ เพิ่มในระบบคะแนนไม่สำเร็จ: ${e.message}\nกด "เทียบรายชื่อ 2 ระบบ" เพื่อดูว่าใครยังขาด แล้วเพิ่มอีกครั้ง`; }
+    }
+
+    let rosterDiff = null;
+
+    async function compareRosters(done) {
+      const say = (text, ok) => { $('rosterMsg').style.color = ok ? 'var(--success)' : 'var(--error)'; $('rosterMsg').innerText = text; };
+      say('');
+      $('rosterDiff').innerHTML = '';
+      try {
+        const [res, site] = await Promise.all([
+          api(GOOGLE_SCRIPT_URL + '?action=getStudents&op=getStudents').then(r => r.json()),
+          busy('กำลังอ่านรายชื่อระบบคะแนน...', () => scoreSite())
+        ]);
+        if (res.status !== 'success') throw new Error(res.message);
+        studentsCache = res.data;
+        filterStudentTable();
+        const exam = new Map(studentsCache.map(x => [idKey(x.studentId), x]));
+        const score = new Map((site.students || []).filter(x => idKey(x.StudentID)).map(x => [idKey(x.StudentID), x]));
+        rosterDiff = { toScore: [], toExam: [], names: [], levels: [] };
+        exam.forEach((x, id) => {
+          const y = score.get(id);
+          if (!y) { rosterDiff.toScore.push(x); return; }
+          if (!sameText(x.name, y.Name)) rosterDiff.names.push({ id, exam: x, score: y });
+          if (toScoreLevel(x.classLevel) !== toScoreLevel(y.ClassLevel)) rosterDiff.levels.push({ id, exam: x, score: y });
+        });
+        score.forEach((y, id) => { if (!exam.has(id)) rosterDiff.toExam.push({ id, name: String(y.Name), level: String(y.ClassLevel) }); });
+        const n = Object.values(rosterDiff).reduce((a, l) => a + l.length, 0);
+        say((done ? done + '\n' : '') + `ระบบข้อสอบ ${exam.size} คน · ระบบคะแนน ${score.size} คน\n` + (n ? '⚠️ พบส่วนที่ไม่ตรงกัน ดูด้านล่าง' : '✅ รายชื่อ ชื่อ และชั้นตรงกันทั้งหมด'), !n || done);
+        renderRosterDiff();
+      } catch (err) { say('❌ ' + err.message); }
+    }
+
+    function renderRosterDiff() {
+      const d = rosterDiff;
+      const list = (items, row) => `<div class="table-wrap" style="max-height:320px; overflow:auto;"><table class="stack"><thead><tr>${[...row(items[0], 0).matchAll(/<td(?: data-label="([^"]*)")?/g)].map(m => `<th>${m[1] || ''}</th>`).join('')}</tr></thead><tbody>${items.map(row).join('')}</tbody></table></div>`;
+      const box = (title, hint, body, button) => `<section style="margin-top:24px; padding-top:16px; border-top:1px solid var(--outline-variant);"><h4>${title}</h4><p class="muted" style="margin:4px 0 12px;">${hint}</p>${body}${button || ''}</section>`;
+      const e = escapeHtml;
+      let html = '';
+      if (d.toScore.length) html += box(`ขาดในระบบคะแนน ${d.toScore.length} คน`, 'สอบได้ แต่โอนคะแนนไม่ได้จนกว่าจะเพิ่ม',
+        list(d.toScore, x => `<tr><td data-label="รหัส">${e(x.studentId)}</td><td data-label="ชื่อ">${e(x.name)}</td><td data-label="ชั้น">${e(x.classLevel)} → ${e(toScoreLevel(x.classLevel) || 'ไม่มีชั้นนี้')}</td></tr>`),
+        `<button class="btn" style="margin-top:12px;" onclick="fillScore()">เพิ่มเข้าระบบคะแนน ${d.toScore.length} คน</button>`);
+      if (d.toExam.length) {
+        const groups = [...new Set(d.toExam.map(x => x.level))];
+        const opts = l => `<option value="">ยังไม่เพิ่ม</option>${(YEARS[toScoreLevel(l)] || Object.values(YEARS).flat()).map(y => `<option value="${y}">${y}</option>`).join('')}`;
+        html += box(`ขาดในระบบข้อสอบ ${d.toExam.length} คน`, 'เข้าสอบไม่ได้จนกว่าจะเพิ่ม เลือกชั้นปีของแต่ละคน คนที่ไม่เลือกจะยังไม่ถูกเพิ่ม',
+          `<div class="grid">${groups.map((l, i) => `<div class="form-group"><label for="yearAll${i}">ตั้งชั้นปีให้ ${e(l)} ทุกคน</label><select id="yearAll${i}" data-level="${e(l)}" onchange="setYears(this)">${opts(l)}</select></div>`).join('')}</div>` +
+          list(d.toExam, (x, i) => `<tr><td data-label="รหัส">${e(x.id)}</td><td data-label="ชื่อ">${e(x.name)}</td><td data-label="ชั้นปี"><select class="year-pick" data-i="${i}" aria-label="ชั้นปีของ ${e(x.name)}" style="min-width:130px; min-height:44px;" onchange="countYears()">${opts(x.level)}</select></td></tr>`),
+          '<button id="fillExamBtn" class="btn" style="margin-top:12px;" disabled onclick="fillExam()">เพิ่มเข้าระบบข้อสอบ</button>');
+      }
+      if (d.names.length) html += box(`ชื่อไม่ตรงกัน ${d.names.length} คน`, 'รหัสเดียวกันแต่ชื่อต่างกัน ตรวจก่อนว่าเป็นคนเดียวกัน ถ้าชื่อในระบบคะแนนถูก กดใช้ชื่อนั้นได้',
+        list(d.names, (x, i) => `<tr><td data-label="รหัส">${e(x.id)}</td><td data-label="ระบบข้อสอบ">${e(x.exam.name)}</td><td data-label="ระบบคะแนน">${e(x.score.Name)}</td><td><button class="btn btn-text btn-sm" onclick="useScoreName(${i})">ใช้ชื่อจากระบบคะแนน</button></td></tr>`));
+      if (d.levels.length) html += box(`ระดับชั้นไม่ตรงกัน ${d.levels.length} คน`, 'โอนคะแนนไม่ได้จนกว่าจะตรงกัน ถ้าระบบข้อสอบผิด แก้ที่ช่อง "เพิ่มนักศึกษา" โดยใส่รหัสเดิมกับชั้นที่ถูก',
+        list(d.levels, x => `<tr><td data-label="รหัส">${e(x.id)}</td><td data-label="ชื่อ">${e(x.exam.name)}</td><td data-label="ระบบข้อสอบ">${e(x.exam.classLevel)}</td><td data-label="ระบบคะแนน">${e(x.score.ClassLevel)}</td></tr>`));
+      $('rosterDiff').innerHTML = html;
+    }
+
+    async function fillScore() {
+      if (!confirm(`เพิ่มนักเรียน ${rosterDiff.toScore.length} คนเข้าระบบคะแนนใช่หรือไม่?`)) return;
+      compareRosters(await sendToScoreSite(rosterDiff.toScore));
+    }
+
+    function setYears(sel) {
+      document.querySelectorAll('.year-pick').forEach(p => { if (rosterDiff.toExam[p.dataset.i].level === sel.dataset.level) p.value = sel.value; });
+      countYears();
+    }
+
+    function countYears() {
+      const n = [...document.querySelectorAll('.year-pick')].filter(p => p.value).length;
+      $('fillExamBtn').disabled = !n;
+      $('fillExamBtn').innerText = n ? `เพิ่มเข้าระบบข้อสอบ ${n} คน` : 'เพิ่มเข้าระบบข้อสอบ';
+    }
+
+    async function saveToExam(students, done) {
+      try {
+        const res = await teacherPost({ action: 'uploadStudents', students });
+        if (res.status !== 'success') throw new Error(res.message);
+        await compareRosters(done);
+      } catch (err) { $('rosterMsg').style.color = 'var(--error)'; $('rosterMsg').innerText = '❌ ' + err.message; }
+    }
+
+    function fillExam() {
+      const list = [...document.querySelectorAll('.year-pick')].filter(p => p.value).map(p => {
+        const x = rosterDiff.toExam[p.dataset.i];
+        return { Student_ID: x.id, Full_Name: x.name, Class_Level: p.value };
+      });
+      saveToExam(list, `✅ เพิ่มเข้าระบบข้อสอบแล้ว ${list.length} คน`);
+    }
+
+    function useScoreName(i) {
+      const x = rosterDiff.names[i];
+      saveToExam([{ Student_ID: x.id, Full_Name: String(x.score.Name).trim(), Class_Level: x.exam.classLevel }], `✅ แก้ชื่อของ ${x.id} ในระบบข้อสอบแล้ว`);
     }
 
     function processStudentUpload() {
@@ -1525,9 +1674,14 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
           const res = await teacherPost({ action: 'uploadStudents', students: rows });
 
           if (res.status === 'success') {
-            alert(`บันทึกรายชื่อสำเร็จ: เพิ่มใหม่ ${res.added} คน, อัปเดตข้อมูลเดิม ${res.updated} คน`);
             fileInput.value = '';
             await loadStudentsCache();
+            let text = `ระบบข้อสอบ: เพิ่มใหม่ ${res.added} คน, อัปเดตข้อมูลเดิม ${res.updated} คน`;
+            if ($('alsoScoreFile').checked) {
+              const ids = new Set(rows.map(r => idKey(r.Student_ID || r['รหัสนักศึกษา'] || r['รหัสประจำตัว'])));
+              text += '\n' + await sendToScoreSite(studentsCache.filter(x => ids.has(idKey(x.studentId))));
+            }
+            alert(text);
           } else {
             alert('❌ อัปโหลดไม่สำเร็จ: ' + res.message);
           }
