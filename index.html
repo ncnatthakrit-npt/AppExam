@@ -1608,20 +1608,72 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     }
 
     // ---------- โอนคะแนนเข้าระบบคะแนน ----------
-    // อ่านจากแหล่งเดียวกับที่เว็บระบบคะแนนใช้ แล้วดูว่าคะแนนที่โอนแสดงจริงหรือไม่
-    async function verifyTransfer(r) {
+    async function scoreSite(body) {
+      const res = await fetch(SCORE_API_URL, body && { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      const text = await res.text();
+      if (body) return text;
+      const data = JSON.parse(text);
+      if (!Array.isArray(data.scores) || !Array.isArray(data.subjects) || !Array.isArray(data.assignments)) throw new Error('อ่านข้อมูลระบบคะแนนไม่ได้');
+      return data;
+    }
+
+    // เทียบสิ่งที่โอนกับข้อมูลที่เว็บระบบคะแนนใช้จริง
+    // w = [รหัส, ชื่อ, ชั้น, วิชา, งาน, คะแนน, ครู, คะแนนเต็ม]
+    function compareWithSite(written, site) {
+      const out = { done: [], toAdd: [], conflict: [], noSubject: new Set(), noStudent: [], newWorks: [] };
+      written.forEach(w => {
+        const sub = site.subjects.find(x => sameText(x.ClassLevel, w[2]) && sameText(x.Subject, w[3]) && sameText(x.TeacherName, w[6]));
+        if (!sub) { out.noSubject.add(`${w[3]} ชั้น ${w[2]} ครู ${w[6]}`); return; }
+        const stu = (site.students || []).find(x => sameText(x.StudentID, w[0]));
+        if (!stu) { out.noStudent.push(w[0]); return; }
+        const at = { classLevel: sub.ClassLevel, subject: sub.Subject, teacherName: sub.TeacherName };
+        const isWork = x => x.ClassLevel === at.classLevel && x.Subject === at.subject && x.TeacherName === at.teacherName && sameText(x.WorkName, w[4]);
+        const work = site.assignments.find(isWork);
+        if (!work && !out.newWorks.some(x => x.workName === w[4] && x.subject === at.subject && x.classLevel === at.classLevel)) out.newWorks.push({ ...at, workName: w[4], maxScore: String(w[7]) });
+        const full = (work && Number(work.MaxScore)) || w[7];
+        const item = { ...at, workName: work ? work.WorkName : w[4], score: Math.round(w[5] * full / w[7] * 100) / 100, id: stu.StudentID, name: stu.Name };
+        const old = site.scores.find(x => String(x.StudentID) === String(item.id) && x.Subject === at.subject && x.WorkName === item.workName && x.TeacherName === at.teacherName);
+        if (old && String(old.Score).trim() !== '') (work && Number(old.Score) === item.score ? out.done : work ? out.conflict : out.toAdd).push(item);
+        else out.toAdd.push(item);
+      });
+      return out;
+    }
+
+    // ตรวจว่าเว็บระบบคะแนนเห็นงานและคะแนนแล้ว ถ้ายังไม่เห็น ส่งผ่านคำสั่งบันทึกของเว็บนั้นเอง
+    async function deliverToSite(r) {
       if (!r.written.length) return '';
-      let scores;
+      if (r.written[0].length < 8) return { count: 0, text: '\n❌ Apps Script ยังเป็นรุ่นก่อน กรุณาวาง ExamAppsScript.gs ล่าสุด แล้ว Deploy เป็นเวอร์ชันใหม่' };
       try {
-        const res = await busy('กำลังตรวจในระบบคะแนน...', () => fetch(SCORE_API_URL).then(x => x.json()));
-        scores = res.scores;
-        if (!Array.isArray(scores)) return '';
-      } catch (e) { return '\nตรวจปลายทางไม่ได้ กรุณารีเฟรชระบบคะแนนแล้วดูอีกครั้ง'; }
-      const found = r.written.filter(w => scores.some(s => String(s.StudentID) === String(w[0]) && s.ClassLevel === w[2] && s.Subject === w[3] &&
-        s.WorkName === w[4] && s.TeacherName === w[6] && Number(s.Score) === Number(w[5]))).length;
-      const where = [...new Set(r.written.map(w => `วิชา ${w[3]} → งาน "${w[4]}" (ครู ${w[6]})`))].join('\n');
-      if (found === r.written.length) return `\n🔎 ตรวจแล้ว ระบบคะแนนอ่านพบครบ ${found} รายการ กรุณารีเฟรชหน้าระบบคะแนน\n${where}`;
-      return `\n⚠️ เขียนลงชีต "${r.sheetName}" แล้ว แต่เว็บระบบคะแนนอ่านพบแค่ ${found} จาก ${r.written.length} รายการ เว็บอาจอ่านจากชีตคนละไฟล์\nชีตที่โอนเข้า: ${r.sheetUrl}\n${where}`;
+        return await busy('กำลังตรวจและบันทึกในระบบคะแนน...', async () => {
+          let c = compareWithSite(r.written, await scoreSite());
+          if (c.toAdd.length || c.newWorks.length) { // เผื่อข้อมูลเพิ่งเขียน ยังอ่านไม่เจอ
+            await new Promise(ok => setTimeout(ok, 2500));
+            c = compareWithSite(r.written, await scoreSite());
+          }
+          let send = c.toAdd;
+          if (c.conflict.length && confirm(`ในระบบคะแนนมีคะแนนของงานนี้อยู่แล้ว ${c.conflict.length} คน แต่ไม่ตรงกับผลสอบ ต้องการใช้ผลสอบแทนหรือไม่?\n\n` +
+            c.conflict.slice(0, 8).map(x => `${x.id} ${x.name} → ${x.score}`).join('\n') + (c.conflict.length > 8 ? '\n...' : ''))) send = send.concat(c.conflict);
+
+          const pushed = send.length + c.newWorks.length > 0;
+          for (const w of c.newWorks) await scoreSite({ action: 'addAssignment', ...w });
+          const groups = {};
+          send.forEach(x => {
+            const k = JSON.stringify([x.classLevel, x.subject, x.workName, x.teacherName, x.score]);
+            (groups[k] = groups[k] || { action: 'addGroupScores', classLevel: x.classLevel, subject: x.subject, workName: x.workName, score: String(x.score), teacherName: x.teacherName, students: [] }).students.push({ id: x.id, name: x.name });
+          });
+          for (const g of Object.values(groups)) await scoreSite(g);
+          if (pushed) c = compareWithSite(r.written, await scoreSite());
+
+          const where = [...new Set(c.done.map(x => `• ชั้น ${x.classLevel} · ${x.subject} · งาน "${x.workName}"`))].join('\n');
+          const notes = [];
+          if (c.noSubject.size) notes.push(`⚠️ ไม่พบวิชานี้ในระบบคะแนน กรุณาเพิ่มวิชาก่อนแล้วโอนใหม่: ${[...c.noSubject].join(', ')}`);
+          if (c.noStudent.length) notes.push(`⚠️ ไม่พบรหัสนักเรียนในระบบคะแนน ${c.noStudent.length} คน: ${c.noStudent.slice(0, 10).join(', ')}`);
+          if (c.conflict.length) notes.push(`⚠️ คงคะแนนเดิมไว้ ${c.conflict.length} คน`);
+          if (c.toAdd.length) notes.push(`⚠️ ส่งแล้วแต่ระบบคะแนนยังไม่แสดง ${c.toAdd.length} คน`);
+          if (pushed && c.done.length) notes.push(`ℹ️ ชีตที่ตั้งไว้น่าจะเป็นคนละไฟล์กับที่เว็บคะแนนใช้ คะแนนหลังสอบอาจยังไม่เข้าเอง ให้กดโอนทุกครั้งจนกว่าจะแก้ SCORE_SHEET_ID\nชีตที่ตั้งไว้ตอนนี้: ${r.sheetUrl}`);
+          return { count: c.done.length, text: (c.done.length ? `\n${where}\nกด "โหลดใหม่" ในระบบคะแนนเพื่อดู` : '') + (notes.length ? '\n' + notes.join('\n') : '') };
+        });
+      } catch (e) { return { count: 0, text: `\n❌ ติดต่อเว็บระบบคะแนนไม่ได้: ${e.message}` }; }
     }
 
     async function transferScores(exams, show) {
@@ -1635,7 +1687,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
           res = await teacherPost({ action: 'transferScores', force: true, exams });
           if (res.status !== 'success') throw new Error(res.message);
         }
-        const verified = await verifyTransfer(res.result);
+        const site = await deliverToSite(res.result);
         linkState = { extras: [], others: [], settings: [], ...res };
         renderLinks();
         renderExamHome();
@@ -1643,7 +1695,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         const r = res.result;
         if (!r.ok && !r.skipped) { show('⚠️ ยังไม่มีผลสอบของวิชาคุณให้โอน'); return; }
         const reasons = r.items.slice(0, 10).map(x => `• ${x.studentId} ${x.name}: ${x.reason.replace(/^ERROR: /, '')}`);
-        show(`${r.ok ? `✅ โอนเข้าระบบคะแนนแล้ว ${r.ok} รายการ${verified}` : ''}` +
+        show(`${r.ok ? `${site.count ? '✅' : '⚠️'} งานและคะแนนแสดงในระบบคะแนนแล้ว ${site.count} จาก ${r.ok} คน${site.text}` : ''}` +
           (r.skipped ? `${r.ok ? '\n' : ''}⚠️ ไม่ได้โอน ${r.skipped} รายการ\n${reasons.join('\n')}${r.skipped > 10 ? '\n...' : ''}` : ''));
       } catch (err) { show('❌ ' + err.message); }
     }
