@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ระบบข้อสอบออนไลน์</title>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     // ตั้งธีมก่อนวาดหน้า: ใช้ค่าที่เคยเลือก ถ้ายังไม่เคยเลือกให้ตามเครื่อง
@@ -263,6 +263,60 @@ dialog { width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 32px); 
 dialog::backdrop { background: rgba(0,0,0,.6); }
 #delList { max-height: 160px; overflow: auto; margin: 12px 0 16px; padding: 8px 12px 8px 28px; }
 
+/* ===== Material 3 Expressive: ก ข ค ง แต่ละตัวมีรูปทรงและสีของตัวเอง ===== */
+:root { --ink: #14213d; --sun: #ffd93b; --on-sun: #14213d; --a: #ffc21f; --b: #ff8163; --c: #3cc78f; --d: #62a8ff;
+  --shape-a: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50.0 0.5L53.2 1.2L56.2 2.9L58.9 5.2L61.4 7.5L63.8 9.2L66.6 10.0L69.7 10.1L73.1 9.9L76.7 10.0L80.0 10.9L82.6 12.8L84.3 15.7L85.3 19.1L85.7 22.6L86.2 25.8L87.3 28.5L89.1 30.7L91.6 32.8L94.4 34.9L96.9 37.4L98.5 40.4L98.8 43.6L98.0 46.9L96.3 50.0L94.4 52.9L92.9 55.6L92.3 58.4L92.5 61.4L93.2 64.7L93.9 68.2L93.9 71.7L92.9 74.7L90.7 77.2L87.7 78.9L84.3 80.1L81.1 81.1L78.4 82.4L76.3 84.3L74.7 87.0L73.1 90.1L71.3 93.1L68.8 95.5L65.9 96.8L62.6 96.9L59.1 96.0L55.9 94.6L52.8 93.5L50.0 93.0L47.2 93.5L44.1 94.6L40.9 96.0L37.4 96.9L34.1 96.8L31.2 95.5L28.7 93.1L26.9 90.1L25.3 87.0L23.7 84.3L21.6 82.4L18.9 81.1L15.7 80.1L12.3 78.9L9.3 77.2L7.1 74.8L6.1 71.7L6.1 68.2L6.8 64.7L7.5 61.4L7.7 58.4L7.1 55.6L5.6 52.9L3.7 50.0L2.0 46.9L1.2 43.6L1.5 40.4L3.1 37.4L5.6 34.9L8.4 32.8L10.9 30.7L12.7 28.5L13.8 25.8L14.3 22.6L14.7 19.1L15.7 15.7L17.4 12.8L20.0 10.9L23.3 10.0L26.9 9.9L30.3 10.1L33.4 10.0L36.2 9.2L38.6 7.5L41.1 5.2L43.8 2.9L46.8 1.2Z%27/%3E%3C/svg%3E"); --shape-b: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50.0 11.9L52.5 11.8L55.1 11.5L57.8 11.0L60.6 10.4L63.6 9.9L66.8 9.5L70.0 9.4L73.3 9.6L76.6 10.2L79.7 11.3L82.5 12.9L85.0 15.0L87.1 17.5L88.7 20.3L89.8 23.4L90.4 26.7L90.6 30.0L90.5 33.2L90.1 36.4L89.6 39.4L89.0 42.2L88.5 44.9L88.2 47.5L88.1 50.0L88.2 52.5L88.5 55.1L89.0 57.8L89.6 60.6L90.1 63.6L90.5 66.8L90.6 70.0L90.4 73.3L89.8 76.6L88.7 79.7L87.1 82.5L85.0 85.0L82.5 87.1L79.7 88.7L76.6 89.8L73.3 90.4L70.0 90.6L66.8 90.5L63.6 90.1L60.6 89.6L57.8 89.0L55.1 88.5L52.5 88.2L50.0 88.1L47.5 88.2L44.9 88.5L42.2 89.0L39.4 89.6L36.4 90.1L33.2 90.5L30.0 90.6L26.7 90.4L23.4 89.8L20.3 88.7L17.5 87.1L15.0 85.0L12.9 82.5L11.3 79.7L10.2 76.6L9.6 73.3L9.4 70.0L9.5 66.8L9.9 63.6L10.4 60.6L11.0 57.8L11.5 55.1L11.8 52.5L11.9 50.0L11.8 47.5L11.5 44.9L11.0 42.2L10.4 39.4L9.9 36.4L9.5 33.2L9.4 30.0L9.6 26.7L10.2 23.4L11.3 20.3L12.9 17.5L15.0 15.0L17.5 12.9L20.3 11.3L23.4 10.2L26.7 9.6L30.0 9.4L33.2 9.5L36.4 9.9L39.4 10.4L42.2 11.0L44.9 11.5L47.5 11.8Z%27/%3E%3C/svg%3E"); --shape-c: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50.0 0.5L53.2 0.9L56.3 1.9L59.3 3.4L62.0 5.3L64.5 7.4L66.8 9.4L69.1 11.2L71.5 12.7L74.0 14.0L76.8 15.1L79.7 16.2L82.7 17.3L85.7 18.7L88.5 20.4L91.0 22.6L92.9 25.2L94.2 28.2L94.9 31.4L95.0 34.7L94.7 38.0L94.2 41.2L93.6 44.3L93.2 47.2L93.0 50.0L93.2 52.8L93.6 55.7L94.2 58.8L94.7 62.0L95.0 65.3L94.9 68.6L94.2 71.8L92.9 74.7L91.0 77.4L88.5 79.6L85.7 81.3L82.7 82.7L79.7 83.8L76.8 84.9L74.0 86.0L71.5 87.3L69.1 88.8L66.8 90.6L64.5 92.6L62.0 94.7L59.3 96.6L56.3 98.1L53.2 99.1L50.0 99.5L46.8 99.1L43.7 98.1L40.7 96.6L38.0 94.7L35.5 92.6L33.2 90.6L30.9 88.8L28.5 87.3L26.0 86.0L23.2 84.9L20.3 83.8L17.3 82.7L14.3 81.3L11.5 79.6L9.0 77.4L7.1 74.8L5.8 71.8L5.1 68.6L5.0 65.3L5.3 62.0L5.8 58.8L6.4 55.7L6.8 52.8L7.0 50.0L6.8 47.2L6.4 44.3L5.8 41.2L5.3 38.0L5.0 34.7L5.1 31.4L5.8 28.2L7.1 25.2L9.0 22.6L11.5 20.4L14.3 18.7L17.3 17.3L20.3 16.2L23.2 15.1L26.0 14.0L28.5 12.7L30.9 11.2L33.2 9.4L35.5 7.4L38.0 5.3L40.7 3.4L43.7 1.9L46.8 0.9Z%27/%3E%3C/svg%3E"); --shape-d: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cpath d=%27M50.0 0.5L53.2 1.2L56.2 3.2L58.8 5.9L61.1 8.7L63.2 11.1L65.5 12.6L68.2 13.1L71.4 13.0L75.0 12.6L78.8 12.5L82.2 13.2L85.0 15.0L86.8 17.8L87.5 21.2L87.4 25.0L87.0 28.6L86.9 31.8L87.4 34.5L88.9 36.8L91.3 38.9L94.1 41.2L96.8 43.8L98.8 46.8L99.5 50.0L98.8 53.2L96.8 56.2L94.1 58.8L91.3 61.1L88.9 63.2L87.4 65.5L86.9 68.2L87.0 71.4L87.4 75.0L87.5 78.8L86.8 82.2L85.0 85.0L82.2 86.8L78.8 87.5L75.0 87.4L71.4 87.0L68.2 86.9L65.5 87.4L63.2 88.9L61.1 91.3L58.8 94.1L56.2 96.8L53.2 98.8L50.0 99.5L46.8 98.8L43.8 96.8L41.2 94.1L38.9 91.3L36.8 88.9L34.5 87.4L31.8 86.9L28.6 87.0L25.0 87.4L21.2 87.5L17.8 86.8L15.0 85.0L13.2 82.2L12.5 78.8L12.6 75.0L13.0 71.4L13.1 68.2L12.6 65.5L11.1 63.2L8.7 61.1L5.9 58.8L3.2 56.2L1.2 53.2L0.5 50.0L1.2 46.8L3.2 43.8L5.9 41.2L8.7 38.9L11.1 36.8L12.6 34.5L13.1 31.8L13.0 28.6L12.6 25.0L12.5 21.2L13.2 17.8L15.0 15.0L17.8 13.2L21.2 12.5L25.0 12.6L28.6 13.0L31.8 13.1L34.5 12.6L36.8 11.1L38.9 8.7L41.2 5.9L43.8 3.2L46.8 1.2Z%27/%3E%3C/svg%3E"); --spring: cubic-bezier(.34,1.56,.64,1); }
+[data-theme="dark"] { --sun: #37300c; --on-sun: #ffe98a; }
+h1, h2, h3, .display { font-family: 'Mitr', 'Noto Sans Thai', sans-serif; font-weight: 500; }
+.tok { --tone: var(--a); --shape: var(--shape-a); position: relative; display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--ink); font-family: 'Mitr', sans-serif; font-size: 1.1rem; font-weight: 500; line-height: 1; isolation: isolate; }
+.tok::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tone); -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; }
+.tok-b { --tone: var(--b); --shape: var(--shape-b); }
+.tok-c { --tone: var(--c); --shape: var(--shape-c); }
+.tok-d { --tone: var(--d); --shape: var(--shape-d); }
+@keyframes pop { from { transform: scale(.55) rotate(-25deg); } to { transform: none; } }
+@keyframes spin-once { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+/* ส่วนของนักเรียน */
+#studentSection .card { border: 0; border-radius: 28px; padding: 28px; }
+#studentSection .narrow h2 { font-size: 1.625rem; }
+#studentSection input[type="text"], #studentSection select { border-radius: 16px; min-height: 64px; font-size: 1.125rem; }
+#studentSection .btn-block:not(.btn-text) { min-height: 60px; border-radius: 30px; font-size: 1.0625rem; transition: border-radius .25s var(--spring); }
+#studentSection .btn-block:not(.btn-text):active { border-radius: 16px; }
+.lineup { display: flex; gap: 6px; margin-bottom: 20px; }
+.lineup .tok { animation: pop .5s var(--spring) backwards; }
+.lineup .tok:nth-child(2) { animation-delay: .06s; } .lineup .tok:nth-child(3) { animation-delay: .12s; } .lineup .tok:nth-child(4) { animation-delay: .18s; }
+.stepbar { display: flex; gap: 6px; margin-bottom: 16px; }
+.stepbar i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-high); }
+.stepbar i.on { background: var(--primary); }
+.hello { display: flex; align-items: center; gap: 16px; margin: 20px 0; padding: 20px; border-radius: 24px; background: var(--sun); color: var(--on-sun); }
+.hello strong { display: block; font-family: 'Mitr', sans-serif; font-weight: 500; font-size: 1.1875rem; line-height: 1.35; }
+.hello .tok { width: 56px; height: 56px; }
+
+/* ข้อสอบ: วงกลมแบบกระดาษคำตอบ เลือกแล้วจึงมีสีและรูปทรง */
+#examPaper .q-card { padding: 28px 0; }
+#examPaper .q-title { font-size: 1.1875rem; line-height: 1.55; margin-bottom: 16px; }
+#examPaper .choice-label { position: relative; gap: 14px; min-height: 64px; padding: 10px 16px 10px 10px; border: 2px solid var(--outline-variant); border-radius: 32px; font-size: 1.0625rem; transition: border-radius .25s var(--spring), background .15s; }
+#examPaper .choice-label input { position: absolute; left: 10px; width: 44px; height: 44px; margin: 0; opacity: 0; z-index: 1; cursor: pointer; }
+#examPaper .choice-label .tok::before { background: transparent; -webkit-mask: none; mask: none; border: 2px solid var(--outline); border-radius: 50%; }
+#examPaper .choice-label .tok { color: var(--on-surface); }
+#examPaper .choice-label:has(input:checked) { border-radius: 20px; border-color: var(--primary); }
+#examPaper .choice-label:has(input:checked) .tok { color: var(--ink); animation: pop .35s var(--spring); }
+#examPaper .choice-label:has(input:checked) .tok::before { border: 0; border-radius: 0; background: var(--tone); -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; }
+#examPaper .choice-label:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+#timerBar::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: calc(var(--done, 0) * 100%); background: currentColor; border-radius: 0 3px 3px 0; transition: width .4s var(--spring); }
+
+/* ผลสอบ */
+#examResult { overflow: hidden; position: relative; }
+.medal { --size: 220px; position: relative; display: grid; place-content: center; width: var(--size); height: var(--size); margin: 20px auto; color: var(--ink); isolation: isolate; animation: pop .7s var(--spring); }
+.medal::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tone, var(--a)); -webkit-mask: var(--shape-a) center / 100% 100% no-repeat; mask: var(--shape-a) center / 100% 100% no-repeat; }
+.medal #resScore { font-family: 'Mitr', sans-serif; font-size: 4.5rem; font-weight: 500; line-height: 1; }
+.confetti { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; }
+.confetti .tok { position: absolute; top: -60px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--turn)); } }
+#awayOverlay > div { border-radius: 28px; }
+@media (max-width: 640px) { #studentSection .card { padding: 20px; border-radius: 24px; } .lineup .tok { width: 40px; height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+
 /* ท้ายหน้า */
 .footer { margin-top: auto; padding: 24px 16px; border-top: 1px solid var(--outline-variant); background: var(--surface-container); color: var(--on-surface-variant); font-size: .875rem; line-height: 1.6; text-align: center; }
 .footer p { margin: 0; }
@@ -318,9 +372,11 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
       <!-- ขั้นที่ 1: ตรวจสอบรหัสนักศึกษา -->
       <div id="studentVerifyStep" class="card narrow">
+        <div class="lineup" aria-hidden="true"><span class="tok">ก</span><span class="tok tok-b">ข</span><span class="tok tok-c">ค</span><span class="tok tok-d">ง</span></div>
+        <div class="stepbar" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
         <p class="step">ขั้นที่ 1 จาก 3</p>
-        <h2>กรอกรหัสนักศึกษา</h2>
-        <p class="muted">ใช้รหัสของคุณเพื่อเข้าสู่ข้อสอบของระดับชั้นที่เรียน</p>
+        <h2>บอกเราหน่อยว่าคุณคือใคร</h2>
+        <p class="muted">กรอกรหัสนักศึกษา แล้วเราจะหาข้อสอบของชั้นคุณให้</p>
         <div class="form-group">
           <label for="studentIdInput">รหัสนักศึกษา</label>
           <input type="text" id="studentIdInput" inputmode="numeric" autocomplete="off" placeholder="เช่น 69403200201" onkeydown="if(event.key==='Enter') verifyStudentId()">
@@ -331,11 +387,12 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
       <!-- ขั้นที่ 2: เลือกข้อสอบ -->
       <div id="studentExamSelectStep" class="card narrow hidden">
+        <div class="stepbar" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></div>
         <p class="step">ขั้นที่ 2 จาก 3</p>
-        <h2>เลือกวิชาที่จะสอบ</h2>
-        <div class="note note-primary" style="margin:16px 0;">
-          <strong id="verifiedStudentName" style="font-size:1.0625rem;">-</strong>
-          <div>รหัส <span id="verifiedStudentId">-</span> · ชั้น <span id="verifiedStudentLevel">-</span></div>
+        <h2>วันนี้สอบวิชาอะไร</h2>
+        <div class="hello">
+          <span class="tok tok-c" aria-hidden="true"><span class="icon i-person"></span></span>
+          <div><strong>สวัสดี <span id="verifiedStudentName">-</span></strong>รหัส <span id="verifiedStudentId">-</span> ชั้น <span id="verifiedStudentLevel">-</span></div>
         </div>
         <div class="form-group">
           <label for="studentSubjectSelect">วิชาที่เปิดสอบของชั้น <span id="levelLabelSpan">-</span></label>
@@ -349,6 +406,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
       <!-- ขั้นที่ 3: ระเบียบการสอบ -->
       <div id="examNoticeStep" class="card narrow hidden">
+        <div class="stepbar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></div>
         <p class="step">ขั้นที่ 3 จาก 3</p>
         <h2>อ่านก่อนเริ่มสอบ</h2>
         <div class="note" style="margin:16px 0;">
@@ -393,11 +451,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
       <!-- ผลคะแนน -->
       <div id="examResult" class="card narrow hidden" style="text-align:center;">
-        <span class="icon i-check" style="font-size:2.5rem; color:var(--success);"></span>
-        <h2>บันทึกผลสอบแล้ว</h2>
+        <h2 id="resCheer">ส่งข้อสอบเรียบร้อย</h2>
+        <p id="resCheerSub" style="margin:4px 0 0;">บันทึกผลสอบแล้ว</p>
         <p class="muted"><span id="resSubject">-</span><br><span id="resName">-</span> · รหัส <span id="resId">-</span> · ชั้น <span id="resLevel">-</span></p>
-        <div class="note note-primary score-box">
-          <div>คะแนนที่ได้</div>
+        <div id="resMedal" class="medal">
           <div id="resScore">0</div>
           <div>จาก <span id="resTotal">0</span> คะแนน</div>
         </div>
@@ -1135,9 +1192,34 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       document.getElementById('studentExamSelectStep').classList.remove('hidden');
     }
 
+    // ข้อความและสีตามผลสอบ ทุกระดับเป็นกำลังใจ ไม่ตำหนิ
+    function cheer(rate) {
+      const [title, sub, tone] = rate >= 0.8 ? ['ยอดเยี่ยมมาก!', 'คุณเตรียมตัวมาดีจริง ๆ', 'var(--a)']
+        : rate >= 0.5 ? ['ทำได้ดี!', 'ได้ครึ่งหนึ่งขึ้นไปแล้ว ไปต่อได้อีก', 'var(--c)']
+        : ['ส่งเรียบร้อยแล้ว', 'ขอบคุณที่ตั้งใจทำ ทบทวนแล้วครั้งหน้าดีขึ้นแน่นอน', 'var(--d)'];
+      document.getElementById('resCheer').innerText = title;
+      document.getElementById('resCheerSub').innerText = sub;
+      document.getElementById('resMedal').style.setProperty('--tone', tone);
+      if (rate < 0.5 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const box = document.createElement('div');
+      box.className = 'confetti';
+      box.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 20; i++) {
+        const t = document.createElement('span');
+        const k = i % 4, size = 20 + Math.random() * 28;
+        t.className = 'tok tok-' + 'abcd'[k];
+        t.innerText = 'กขคง'[k];
+        t.style.cssText = `left:${Math.random() * 100}%; width:${size}px; height:${size}px; font-size:${size * 0.45}px; animation-duration:${1.8 + Math.random() * 1.6}s; animation-delay:${Math.random() * 0.5}s; --dx:${Math.random() * 120 - 60}px; --turn:${Math.random() * 720 - 360}deg;`;
+        box.append(t);
+      }
+      document.body.append(box);
+      setTimeout(() => box.remove(), 4200);
+    }
+
     function updateAnswered() {
       const done = document.querySelectorAll('#questionList input:checked').length;
       document.getElementById('answeredCount').innerText = `${done}/${currentExamQuestions.length}`;
+      document.getElementById('timerBar').style.setProperty('--done', currentExamQuestions.length ? done / currentExamQuestions.length : 0);
       return currentExamQuestions.length - done;
     }
 
@@ -1169,7 +1251,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         <div class="q-card">
           <div class="q-title" style="white-space:pre-line;">ข้อที่ ${idx + 1}. ${escapeHtml(q.question)}</div>
           ${[['A', 'ก', q.a], ['B', 'ข', q.b], ['C', 'ค', q.c], ['D', 'ง', q.d]].filter(c => String(c[2] ?? '').trim() !== '').map(c => `
-          <label class="choice-label"><input type="radio" name="q_${idx}" value="${c[0]}"> ${c[1]}. ${escapeHtml(c[2])}</label>`).join('')}
+          <label class="choice-label"><input type="radio" name="q_${idx}" value="${c[0]}"><span class="tok tok-${c[0].toLowerCase()}">${c[1]}</span><span>${escapeHtml(c[2])}</span></label>`).join('')}
         </div>
       `).join('');
 
@@ -1350,6 +1432,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         document.getElementById('resSubject').innerText = subject;
         document.getElementById('resScore').innerText = score;
         document.getElementById('resTotal').innerText = currentExamQuestions.length;
+        cheer(Number(document.getElementById('resScore').innerText) / currentExamQuestions.length);
       } catch (err) {
         submitFailed = true;
         alert('❌ ยังบันทึกคะแนนไม่สำเร็จ อย่าปิดหน้านี้\nกรุณาตรวจสอบอินเทอร์เน็ตแล้วกด "ส่งข้อสอบ" ด้านล่างอีกครั้ง');
