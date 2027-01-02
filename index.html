@@ -745,6 +745,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
     // ค่าภายในที่ใช้จับคู่กับระบบคะแนน ต้องตรงกับ AUTO_TYPE ใน Apps Script (ผู้ใช้ไม่ต้องเลือก)
     const EXAM_TYPE = 'Post-test';
+    // ลิงก์ที่เว็บระบบคะแนนใช้อ่านข้อมูล (API_URL ใน page.tsx) ใช้ตรวจว่าโอนแล้วแสดงจริง
+    const SCORE_API_URL = 'https://script.google.com/macros/s/AKfycbwigSuwpf6tU5EOQr6o2Nqk4Di9-WfUNtq69Zhsi2LK-8E7C1MNxBTAQJL63bCignv65A/exec';
 
     let studentsCache = [];
     let currentStudentProfile = null;
@@ -1606,16 +1608,34 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     }
 
     // ---------- โอนคะแนนเข้าระบบคะแนน ----------
+    // อ่านจากแหล่งเดียวกับที่เว็บระบบคะแนนใช้ แล้วดูว่าคะแนนที่โอนแสดงจริงหรือไม่
+    async function verifyTransfer(r) {
+      if (!r.written.length) return '';
+      let scores;
+      try {
+        const res = await busy('กำลังตรวจในระบบคะแนน...', () => fetch(SCORE_API_URL).then(x => x.json()));
+        scores = res.scores;
+        if (!Array.isArray(scores)) return '';
+      } catch (e) { return '\nตรวจปลายทางไม่ได้ กรุณารีเฟรชระบบคะแนนแล้วดูอีกครั้ง'; }
+      const found = r.written.filter(w => scores.some(s => String(s.StudentID) === String(w[0]) && s.ClassLevel === w[2] && s.Subject === w[3] &&
+        s.WorkName === w[4] && s.TeacherName === w[6] && Number(s.Score) === Number(w[5]))).length;
+      const where = [...new Set(r.written.map(w => `วิชา ${w[3]} → งาน "${w[4]}" (ครู ${w[6]})`))].join('\n');
+      if (found === r.written.length) return `\n🔎 ตรวจแล้ว ระบบคะแนนอ่านพบครบ ${found} รายการ กรุณารีเฟรชหน้าระบบคะแนน\n${where}`;
+      return `\n⚠️ เขียนลงชีต "${r.sheetName}" แล้ว แต่เว็บระบบคะแนนอ่านพบแค่ ${found} จาก ${r.written.length} รายการ เว็บอาจอ่านจากชีตคนละไฟล์\nชีตที่โอนเข้า: ${r.sheetUrl}\n${where}`;
+    }
+
     async function transferScores(exams, show) {
       try {
         let res = await teacherPost({ action: 'transferScores', exams });
         if (res.status !== 'success') throw new Error(res.message);
-        const edited = res.result.items.filter(x => x.edited);
-        if (edited.length && confirm(`โอนแล้ว ${res.result.ok} รายการ\n\nอีก ${edited.length} รายการมีคะแนนที่ครูกรอกหรือแก้เองอยู่ในระบบคะแนนแล้ว ต้องการโอนทับหรือไม่?\n\n` +
+        const first = res.result;
+        const edited = first.items.filter(x => x.edited);
+        if (edited.length && confirm(`โอนแล้ว ${first.ok} รายการ\n\nอีก ${edited.length} รายการมีคะแนนที่ครูกรอกหรือแก้เองอยู่ในระบบคะแนนแล้ว ต้องการโอนทับหรือไม่?\n\n` +
           edited.slice(0, 8).map(x => `${x.studentId} ${x.name}`).join('\n') + (edited.length > 8 ? '\n...' : ''))) {
           res = await teacherPost({ action: 'transferScores', force: true, exams });
           if (res.status !== 'success') throw new Error(res.message);
         }
+        const verified = await verifyTransfer(res.result);
         linkState = { extras: [], others: [], settings: [], ...res };
         renderLinks();
         renderExamHome();
@@ -1623,7 +1643,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         const r = res.result;
         if (!r.ok && !r.skipped) { show('⚠️ ยังไม่มีผลสอบของวิชาคุณให้โอน'); return; }
         const reasons = r.items.slice(0, 10).map(x => `• ${x.studentId} ${x.name}: ${x.reason.replace(/^ERROR: /, '')}`);
-        show(`${r.ok ? `✅ โอนเข้าระบบคะแนนแล้ว ${r.ok} รายการ` : ''}` +
+        show(`${r.ok ? `✅ โอนเข้าระบบคะแนนแล้ว ${r.ok} รายการ${verified}` : ''}` +
           (r.skipped ? `${r.ok ? '\n' : ''}⚠️ ไม่ได้โอน ${r.skipped} รายการ\n${reasons.join('\n')}${r.skipped > 10 ? '\n...' : ''}` : ''));
       } catch (err) { show('❌ ' + err.message); }
     }
