@@ -718,15 +718,14 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         <label for="tfWork">ให้คะแนนลงที่งาน</label>
         <select id="tfWork" onchange="renderTransfer('work')"></select>
       </div>
-      <div id="tfNewBox" class="grid">
-        <div class="form-group">
-          <label for="tfName">ชื่องานใหม่</label>
-          <input type="text" id="tfName" autocomplete="off">
-        </div>
-        <div class="form-group">
-          <label for="tfFull">คะแนนเต็มที่เก็บ</label>
-          <input type="number" id="tfFull" min="0" step="any">
-        </div>
+      <div id="tfNewBox" class="form-group">
+        <label for="tfName">ชื่องานใหม่</label>
+        <input type="text" id="tfName" autocomplete="off">
+      </div>
+      <div class="form-group">
+        <label for="tfFull">ต้องการเก็บกี่คะแนน (ระบบหารให้เอง)</label>
+        <input type="number" id="tfFull" min="0" step="any" inputmode="decimal" oninput="renderTransfer('full')">
+        <p id="tfPreview" class="note note-primary" style="white-space:pre-line; margin:8px 0 0;"></p>
       </div>
       <p id="tfCount" class="note" style="white-space:pre-line; margin:0 0 16px;"></p>
     </div>
@@ -1725,15 +1724,24 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       }
       const isNew = $('tfWork').value === '';
       $('tfNewBox').classList.toggle('hidden', !isNew);
-      if (isNew && !$('tfFull').value) {
+      const picked = sub && !isNew ? siteWorks(sub).find(w => w.WorkName === $('tfWork').value) : null;
+      if (changed !== 'full' && picked) $('tfFull').value = Number(picked.MaxScore) || 10;
+      else if (changed !== 'full') {
         const mine = myExams.find(x => sameText(examSubjectOf(x.cat, x.name), tf.full) && levelMatch(x.cat.level, tf.level));
         $('tfFull').value = (mine && mine.work && mine.work.full) || Number(tf.rows[0].total);
       }
+      const keep = Number($('tfFull').value), sample = Number(tf.rows[0].total), got = Math.round(sample * 0.75);
+      const totals = [...new Set(tf.rows.map(r => Number(r.total)))];
+      $('tfPreview').innerText = !(keep > 0) ? 'ใส่คะแนนที่ต้องการเก็บ เช่น 20' :
+        `ข้อสอบเต็ม ${totals.join(', ')} → เก็บ ${keep} คะแนน\nเช่น ทำได้ ${got}/${sample} → เก็บ ${toKeep(got, sample, keep)}/${keep}` +
+        (picked && keep !== (Number(picked.MaxScore) || 10) ? `\n⚠️ คะแนนเต็มของงานนี้จะเปลี่ยนจาก ${Number(picked.MaxScore) || 10} เป็น ${keep}` : '');
       if (sub) tf.match = matchStudents(sub);
       $('tfCount').innerText = !sub ? `มีผลสอบ ${tf.rows.length} คน` : `มีผลสอบ ${tf.rows.length} คน พร้อมโอน ${tf.match.ready.length} คน` +
         (tf.match.missing.length ? `\n⚠️ ไม่พบในระบบคะแนนชั้น ${sub.ClassLevel}: ${tf.match.missing.slice(0, 10).join(', ')}${tf.match.missing.length > 10 ? ' ...' : ''}` : '');
-      $('tfGo').disabled = !sub || !tf.match.ready.length;
+      $('tfGo').disabled = !sub || !tf.match.ready.length || !(keep > 0);
     }
+
+    const toKeep = (raw, total, full) => Math.round(raw * full / total * 100) / 100;
 
     function matchStudents(sub) {
       const ready = [], missing = [];
@@ -1748,7 +1756,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     function diffScores(site, sub, workName, full) {
       const out = { done: [], add: [], differ: [] };
       tf.match.ready.forEach(x => {
-        const item = { ...x, score: Math.round(x.raw * full / x.total * 100) / 100 };
+        const item = { ...x, score: toKeep(x.raw, x.total, full) };
         const old = site.scores.find(s => String(s.StudentID) === String(x.id) && s.Subject === sub.Subject && s.WorkName === workName && s.TeacherName === sub.TeacherName);
         if (!old || String(old.Score ?? '').trim() === '') out.add.push(item);
         else (Number(old.Score) === item.score ? out.done : out.differ).push(item);
@@ -1761,7 +1769,8 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       const isNew = $('tfWork').value === '';
       let workName = isNew ? $('tfName').value.trim() : $('tfWork').value;
       if (!workName) { showTransfer('⚠️ กรุณาตั้งชื่องาน'); return; }
-      if (isNew && !(Number($('tfFull').value) > 0)) { showTransfer('⚠️ กรุณาใส่คะแนนเต็ม'); return; }
+      const keep = Number($('tfFull').value);
+      if (!(keep > 0)) { showTransfer('⚠️ กรุณาใส่คะแนนที่ต้องการเก็บ'); return; }
       const at = { classLevel: sub.ClassLevel, subject: sub.Subject, teacherName: sub.TeacherName };
       const go = $('tfGo');
       go.disabled = true;
@@ -1782,8 +1791,17 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             tf.site = await scoreSite();
             if (!find()) throw new Error(`ระบบคะแนนไม่รับงานใหม่ "${workName}"${errors.length ? ': ' + errors[0] : ''}`);
           }
-          const work = find(), full = Number(work.MaxScore) || 10;
-          workName = work.WorkName;
+          const oldFull = Number(find().MaxScore) || 10;
+          workName = find().WorkName;
+          if (oldFull !== keep) {
+            const ids = new Set(tf.match.ready.map(x => String(x.id)));
+            const others = tf.site.scores.filter(x => x.Subject === sub.Subject && x.TeacherName === sub.TeacherName && x.ClassLevel === sub.ClassLevel && x.WorkName === workName && !ids.has(String(x.StudentID)) && String(x.Score ?? '').trim() !== '').length;
+            if (others && !confirm(`งาน "${workName}" มีคะแนนของนักเรียนอีก ${others} คนที่ไม่ได้อยู่ในการโอนนี้ คะแนนของคนกลุ่มนั้นจะไม่ถูกหารใหม่\n\nต้องการเปลี่ยนคะแนนเต็มจาก ${oldFull} เป็น ${keep} ต่อหรือไม่?`)) throw new Error('ยกเลิกแล้ว ยังไม่ได้เปลี่ยนคะแนน');
+            await send({ action: 'editAssignment', classLevel: at.classLevel, subject: at.subject, oldWorkName: workName, newWorkName: workName, newMaxScore: String(keep), teacherName: at.teacherName });
+            tf.site = await scoreSite();
+            if (!find() || Number(find().MaxScore) !== keep) throw new Error(`เปลี่ยนคะแนนเต็มในระบบคะแนนไม่สำเร็จ${errors.length ? ': ' + errors[0] : ''} ยังไม่ได้โอนคะแนน`);
+          }
+          const full = keep;
 
           // จำว่าข้อสอบนี้ลงงานไหน ครั้งต่อไปคะแนนจะเข้าเองหลังนักเรียนส่ง
           let linkError = '';
@@ -1794,7 +1812,11 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
           tf.site = await scoreSite();
           let d = diffScores(tf.site, sub, workName, full);
-          let list = d.add;
+          // คะแนนที่มาจากผลสอบเดิมแต่หารด้วยคะแนนเต็มเก่า ให้ปรับได้เลยไม่ต้องถาม
+          const before = x => tf.site.scores.find(c => String(c.StudentID) === String(x.id) && c.Subject === sub.Subject && c.WorkName === workName && c.TeacherName === sub.TeacherName);
+          const rescaled = oldFull === full ? [] : d.differ.filter(x => Number(before(x).Score) === toKeep(x.raw, x.total, oldFull));
+          d.differ = d.differ.filter(x => !rescaled.includes(x));
+          let list = d.add.concat(rescaled);
           if (d.differ.length && confirm(`งาน "${workName}" มีคะแนนอื่นอยู่แล้ว ${d.differ.length} คน ต้องการใช้ผลสอบแทนหรือไม่?\n\n` +
             d.differ.slice(0, 8).map(x => `${x.id} ${x.name} → ${x.score}`).join('\n') + (d.differ.length > 8 ? '\n...' : ''))) list = list.concat(d.differ);
           const groups = {};
