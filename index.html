@@ -608,14 +608,15 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             <span id="rpCount" class="badge" role="status"></span>
           </div>
           <div class="btn-group no-print" style="margin:8px 0 16px;">
-            <button class="btn i-print" onclick="busyLocal('กำลังเตรียมรายงาน...', () => {}).then(printScoreReport)">พิมพ์รายงาน</button>
+            <button id="transferBtn" class="btn i-send" onclick="transferReport()">โอนคะแนนเข้าระบบคะแนน</button>
+            <button class="btn btn-tonal i-print" onclick="busyLocal('กำลังเตรียมรายงาน...', () => {}).then(printScoreReport)">พิมพ์รายงาน</button>
             <button class="btn btn-outline i-refresh" onclick="fetchScoreReport()">โหลดคะแนนใหม่</button>
           </div>
           <div id="delBar" class="row no-print" style="margin-bottom:8px;">
             <span id="delHint" class="muted">ติ๊กเลือกคะแนนที่ต้องการลบ (ลบได้เฉพาะวิชาของคุณ)</span>
             <button id="delBtn" class="btn btn-danger-text btn-sm i-delete" disabled onclick="openDeleteScores()">ลบที่เลือก</button>
           </div>
-          <p id="reportMsg" class="no-print" role="status" style="margin:0 0 8px; color:var(--success);"></p>
+          <p id="reportMsg" class="no-print" role="status" style="white-space:pre-line; margin:0 0 8px; color:var(--success);"></p>
           <div id="scoreReportContent" class="table-wrap">
             <p class="muted">กำลังโหลดคะแนน...</p>
           </div>
@@ -761,6 +762,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       getStudents: 'กำลังโหลดรายชื่อ...', getAvailableSubjects: 'กำลังค้นหาวิชาที่เปิดสอบ...', getExams: 'กำลังโหลดข้อสอบ...',
       getScores: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
       getLinkData: 'กำลังโหลดวิชาและข้อสอบ...', createExam: 'กำลังบันทึกข้อสอบ...', getExamSet: 'กำลังเปิดข้อสอบ...',
+      transferScores: 'กำลังโอนคะแนนเข้าระบบคะแนน...',
       deleteExam: 'กำลังลบข้อสอบ...', deleteExtraExam: 'กำลังลบข้อสอบ...', setExamOpen: 'กำลังเปลี่ยนสถานะข้อสอบ...', saveLink: 'กำลังเชื่อมคะแนน...',
       deleteLink: 'กำลังยกเลิกการเชื่อม...', resyncLink: 'กำลังดึงคะแนน...', uploadStudents: 'กำลังบันทึกรายชื่อ...',
       deleteStudent: 'กำลังลบรายชื่อ...', deleteScores: 'กำลังตรวจรหัสผ่านและลบคะแนน...'
@@ -1575,6 +1577,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             </div>
             <div class="btn-group">
               <button class="btn btn-tonal btn-sm link-btn" onclick="toggleExam(${i})">${x.open ? 'ปิดสอบ' : 'เปิดสอบ'}</button>
+              <button class="btn btn-sm link-btn i-send" onclick="transferExam(${i})">โอนคะแนน</button>
               <button class="btn btn-text btn-sm link-btn i-edit" onclick="editExam(${i})">แก้ไข</button>
               <button class="btn btn-text btn-sm link-btn" onclick="editExam(${i}, true)">ทำสำเนา</button>
               <button class="btn btn-danger-text btn-sm link-btn i-delete" onclick="removeExam(${i})">ลบ</button>
@@ -1600,6 +1603,54 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     async function toggleExam(i) {
       const x = myExams[i];
       if (await callLink('setExamOpen', null, { ...examRef(x), open: !x.open })) $('linkMsg').innerText = x.open ? '✅ ปิดสอบแล้ว นักเรียนจะไม่เห็นข้อสอบนี้' : '✅ เปิดให้นักเรียนสอบแล้ว';
+    }
+
+    // ---------- โอนคะแนนเข้าระบบคะแนน ----------
+    async function transferScores(exams, show) {
+      try {
+        let res = await teacherPost({ action: 'transferScores', exams });
+        if (res.status !== 'success') throw new Error(res.message);
+        const edited = res.result.items.filter(x => x.edited);
+        if (edited.length && confirm(`โอนแล้ว ${res.result.ok} รายการ\n\nอีก ${edited.length} รายการมีคะแนนที่ครูกรอกหรือแก้เองอยู่ในระบบคะแนนแล้ว ต้องการโอนทับหรือไม่?\n\n` +
+          edited.slice(0, 8).map(x => `${x.studentId} ${x.name}`).join('\n') + (edited.length > 8 ? '\n...' : ''))) {
+          res = await teacherPost({ action: 'transferScores', force: true, exams });
+          if (res.status !== 'success') throw new Error(res.message);
+        }
+        linkState = { extras: [], others: [], settings: [], ...res };
+        renderLinks();
+        renderExamHome();
+        await fetchScoreReport();
+        const r = res.result;
+        if (!r.ok && !r.skipped) { show('⚠️ ยังไม่มีผลสอบของวิชาคุณให้โอน'); return; }
+        const reasons = r.items.slice(0, 10).map(x => `• ${x.studentId} ${x.name}: ${x.reason.replace(/^ERROR: /, '')}`);
+        show(`${r.ok ? `✅ โอนเข้าระบบคะแนนแล้ว ${r.ok} รายการ` : ''}` +
+          (r.skipped ? `${r.ok ? '\n' : ''}⚠️ ไม่ได้โอน ${r.skipped} รายการ\n${reasons.join('\n')}${r.skipped > 10 ? '\n...' : ''}` : ''));
+      } catch (err) { show('❌ ' + err.message); }
+    }
+
+    function transferExam(i) {
+      const x = myExams[i];
+      const msg = $('linkMsg');
+      msg.innerText = '';
+      transferScores([{ subject: examSubjectOf(x.cat, x.name), level: x.cat.level }], text => {
+        msg.style.color = text.startsWith('✅') ? 'var(--success)' : 'var(--error)';
+        msg.innerText = text;
+      });
+    }
+
+    // โอนเฉพาะที่แสดงอยู่ในรายงาน ตามตัวกรองที่เลือก
+    function transferReport() {
+      const groups = {};
+      reportRows.filter(canDelete).forEach(r => (groups[r.full] = groups[r.full] || []).push(String(r.studentId)));
+      const exams = Object.entries(groups).map(([subject, studentIds]) => ({ subject, studentIds }));
+      const show = text => { $('reportMsg').style.color = text.startsWith('✅') ? 'var(--success)' : 'var(--error)'; $('reportMsg').innerText = text; };
+      if (!exams.length) { show('⚠️ ไม่มีคะแนนของวิชาคุณในรายการที่แสดงอยู่'); return; }
+      transferScores(exams, show);
+    }
+
+    function syncText(r) {
+      if (r.sync === undefined || /^ข้าม/.test(r.sync)) return '';
+      return r.sync === 'OK' ? '<br><span class="badge badge-ok no-print">โอนแล้ว</span>' : `<br><span class="badge badge-warn no-print" title="${escapeHtml(r.sync)}">ยังไม่โอน</span>`;
     }
 
     async function removeExam(i) {
@@ -2062,7 +2113,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
               ${hasOldTypes() ? `<td>${escapeHtml(r.type)}</td>` : ''}
               <td>${escapeHtml(reportTime(r.timestamp))}</td>
               <td class="no-print">${awayText(r)}</td>
-              <td class="num">${Number(r.score) || 0}/${Number(r.total) || 0}</td>
+              <td class="num">${Number(r.score) || 0}/${Number(r.total) || 0}${syncText(r)}</td>
             </tr>`).join('')}
           </tbody>
         </table>`;
@@ -2129,6 +2180,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         if (res.status !== 'success') throw new Error(res.message);
         $('delDialog').close();
         await fetchScoreReport();
+        $('reportMsg').style.color = 'var(--success)';
         $('reportMsg').innerText = `✅ ลบคะแนนสอบแล้ว ${res.deleted} รายการ` + (res.cleared ? ` และลบในระบบคะแนน ${res.cleared} รายการ` : '') +
           (res.kept ? `\n⚠️ ไม่ได้ลบในระบบคะแนน ${res.kept} รายการ เพราะครูแก้คะแนนเอง` : '');
       } catch (err) {
