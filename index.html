@@ -591,6 +591,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
               <label for="rpWork">งาน / ชุดข้อสอบ</label>
               <select id="rpWork" onchange="renderReport()"></select>
             </div>
+            <div id="rpStateBox" class="form-group hidden">
+              <label for="rpState">สถานะข้อสอบ</label>
+              <select id="rpState" onchange="renderReport()"></select>
+            </div>
             <div id="rpTypeBox" class="form-group hidden">
               <label for="rpType">ประเภทการสอบ</label>
               <select id="rpType" onchange="renderReport()"></select>
@@ -1381,6 +1385,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
     function logoutAdmin() {
       saveSession(null);
+      loadedLinks = false;
       linkState = { extras: [], others: [], settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
       if (ed) closeEditor();
       ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.add('hidden'));
@@ -1599,13 +1604,13 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
     async function removeExam(i) {
       const x = myExams[i];
-      if (!confirm(`ลบข้อสอบ "${examSubjectOf(x.cat, x.name)}" ชั้น ${x.cat.level} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nคะแนนที่นักเรียนสอบไปแล้วจะยังอยู่`)) return;
+      if (!confirm(`ลบข้อสอบ "${examSubjectOf(x.cat, x.name)}" ชั้น ${x.cat.level} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nผลสอบเดิมจะถูกซ่อนจากรายงาน แต่ยังไม่ถูกลบ`)) return;
       if (await callLink('deleteExam', null, examRef(x))) $('linkMsg').innerText = '✅ ลบข้อสอบแล้ว';
     }
 
     async function removeExtra(i) {
       const x = linkState.extras[i];
-      if (!confirm(`ลบข้อสอบ "${x.subject}" ชั้น ${x.level || '-'} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nคะแนนที่นักเรียนสอบไปแล้วจะยังอยู่ ลบได้ที่แท็บรายงานคะแนน`)) return;
+      if (!confirm(`ลบข้อสอบ "${x.subject}" ชั้น ${x.level || '-'} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nผลสอบเดิมจะถูกซ่อนจากรายงาน แต่ยังไม่ถูกลบ`)) return;
       if (await callLink('deleteExtraExam', null, { subject: x.subject, level: x.level })) $('linkMsg').innerText = `✅ ลบข้อสอบ "${x.subject}" แล้ว นักเรียนจะไม่เห็นอีก`;
     }
 
@@ -1948,7 +1953,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     }
 
     // มีผลสอบรุ่นเก่าที่แยก Pre-test ปนอยู่หรือไม่
-    function hasOldTypes() { return allScoresCache.some(r => r.type && r.type !== EXAM_TYPE); }
+    function hasOldTypes() { return visibleScores().some(r => r.type && r.type !== EXAM_TYPE); }
+
+    // ข้อสอบของผลสอบนี้ถูกลบไปแล้วหรือไม่ (ถ้ายังโหลดรายการข้อสอบไม่เสร็จ ถือว่ายังอยู่)
+    function isExamGone(r) {
+      return loadedLinks && !linkState.sets.some(x => sameText(x.subject, r.full) &&
+        (!x.level || sameText(x.level, 'ทุกระดับชั้น') || r.level === '-' || levelBase(x.level) === levelBase(r.level)));
+    }
+
+    function visibleScores() {
+      const state = document.getElementById('rpState').value;
+      return state === 'all' ? allScoresCache : allScoresCache.filter(r => isExamGone(r) === (state === 'gone'));
+    }
 
     // คืนรายการที่ตรงตัวกรอง พร้อมปรับตัวเลือกของช่องถัดไปให้เหลือเฉพาะที่มีข้อมูล
     function filterReport() {
@@ -1957,7 +1973,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         setOptions(id, [[all, ''], ...items], true);
         return document.getElementById(id).value;
       };
-      let rows = allScoresCache;
+      const gone = allScoresCache.filter(isExamGone).length;
+      setOptions('rpState', [['ข้อสอบที่ใช้อยู่', ''], ...(gone ? [[`ข้อสอบที่ลบไปแล้ว (${gone} รายการ)`, 'gone'], ['ทั้งหมด', 'all']] : [])], true);
+      document.getElementById('rpStateBox').classList.toggle('hidden', !gone);
+      let rows = visibleScores();
       document.getElementById('rpTypeBox').classList.toggle('hidden', !hasOldTypes());
 
       const levels = uniq(rows, 'level');
@@ -2010,7 +2029,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         `จำนวน ${people} คน | พิมพ์เมื่อ ${new Date().toLocaleDateString('th-TH', { dateStyle: 'long' })}`;
 
       if (!rows.length) {
-        container.innerHTML = '<p style="color:var(--on-surface-variant); text-align:center;">ยังไม่มีข้อมูลคะแนนสอบ</p>';
+        container.innerHTML = '<p style="color:var(--on-surface-variant); text-align:center;">' + (!document.getElementById('rpState').value && allScoresCache.some(isExamGone) ? 'ไม่มีคะแนนของข้อสอบที่ใช้อยู่ ดูของเก่าได้ที่ "สถานะข้อสอบ"' : 'ยังไม่มีข้อมูลคะแนนสอบ') + '</p>';
         updatePicked();
         return;
       }
@@ -2039,7 +2058,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
               <td>${escapeHtml(r.name)}</td>
               <td>${escapeHtml(r.level)}</td>
               <td>${escapeHtml(r.subj)}</td>
-              <td>${escapeHtml(r.work)}</td>
+              <td>${escapeHtml(r.work)}${isExamGone(r) ? ' <span class="badge no-print">ลบแล้ว</span>' : ''}</td>
               ${hasOldTypes() ? `<td>${escapeHtml(r.type)}</td>` : ''}
               <td>${escapeHtml(reportTime(r.timestamp))}</td>
               <td class="no-print">${awayText(r)}</td>
@@ -2140,7 +2159,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
         ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.remove('hidden'));
         loadedLinks = true;
         renderExamHome();
-        if (action === 'getLinkData' && allScoresCache.length) renderReport(); // รู้แล้วว่าวิชาไหนเป็นของครูคนนี้
+        if (allScoresCache.length) renderReport(); // รายการข้อสอบเปลี่ยน รายงานต้องเปลี่ยนตาม
         const r = res.result;
         if (action === 'createExam') {
           show(`✅ ระบบข้อสอบ: "${r.exam}" ชั้น ${r.level} บันทึกแล้ว ${r.inserted} ข้อ\n✅ ระบบคะแนน: งาน "${r.work}" เต็ม ${r.full} คะแนน เชื่อมแล้ว\n${r.open ? '🟢 เปิดให้นักเรียนสอบแล้ว' : '⏸️ ยังปิดอยู่ กด "เปิดสอบ" เมื่อพร้อม'}`, true);
