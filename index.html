@@ -757,7 +757,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       getStudents: 'กำลังโหลดรายชื่อ...', getAvailableSubjects: 'กำลังค้นหาวิชาที่เปิดสอบ...', getExams: 'กำลังโหลดข้อสอบ...',
       getScores: 'กำลังโหลดคะแนน...', saveScore: 'กำลังส่งข้อสอบ อย่าปิดหน้านี้...', teacherLogin: 'กำลังเข้าสู่ระบบ...',
       getLinkData: 'กำลังโหลดวิชาและข้อสอบ...', createExam: 'กำลังบันทึกข้อสอบ...', getExamSet: 'กำลังเปิดข้อสอบ...',
-      deleteExam: 'กำลังลบข้อสอบ...', setExamOpen: 'กำลังเปลี่ยนสถานะข้อสอบ...', saveLink: 'กำลังเชื่อมคะแนน...',
+      deleteExam: 'กำลังลบข้อสอบ...', deleteExtraExam: 'กำลังลบข้อสอบ...', setExamOpen: 'กำลังเปลี่ยนสถานะข้อสอบ...', saveLink: 'กำลังเชื่อมคะแนน...',
       deleteLink: 'กำลังยกเลิกการเชื่อม...', resyncLink: 'กำลังดึงคะแนน...', uploadStudents: 'กำลังบันทึกรายชื่อ...',
       deleteStudent: 'กำลังลบรายชื่อ...', deleteScores: 'กำลังตรวจรหัสผ่านและลบคะแนน...'
     };
@@ -1381,7 +1381,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
     function logoutAdmin() {
       saveSession(null);
-      linkState = { settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
+      linkState = { extras: [], others: [], settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
       if (ed) closeEditor();
       ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('teacherDashboard').classList.add('hidden');
@@ -1576,8 +1576,17 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
             </div>
           </div>`).join('');
       }
-      const old = linkState.sets.filter(x => sameText(x.level, 'ทุกระดับชั้น')).map(x => x.subject);
-      if (old.length) box.innerHTML += `<p class="muted">ข้อสอบเก่าแบบ "ทุกระดับชั้น" ยังใช้สอบได้ แต่แก้จากหน้านี้ไม่ได้: ${escapeHtml(old.join(', '))}</p>`;
+      if (linkState.extras.length) box.innerHTML += `
+        <div class="note note-warn" style="margin-top:16px;">
+          <strong>ข้อสอบที่ควรตรวจสอบ</strong>
+          <p style="margin:4px 0 0;">นักเรียนยังเห็นข้อสอบเหล่านี้อยู่ ถ้าไม่ใช้แล้วให้ลบออก</p>
+          ${linkState.extras.map((x, i) => `
+          <div class="exam-item">
+            <div><h4>${escapeHtml(x.subject)}</h4>
+              <div>ชั้น ${escapeHtml(x.level || '-')} · ${x.count} ข้อ · ${x.reason === 'gone' ? 'ไม่มีวิชานี้ในระบบคะแนนแล้ว' : 'ข้อสอบเก่าแบบทุกระดับชั้น แก้ไขจากหน้านี้ไม่ได้'}</div></div>
+            <button class="btn btn-danger btn-sm link-btn i-delete" onclick="removeExtra(${i})">ลบข้อสอบ</button>
+          </div>`).join('')}
+        </div>`;
       renderDraftBox();
     }
 
@@ -1592,6 +1601,12 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       const x = myExams[i];
       if (!confirm(`ลบข้อสอบ "${examSubjectOf(x.cat, x.name)}" ชั้น ${x.cat.level} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nคะแนนที่นักเรียนสอบไปแล้วจะยังอยู่`)) return;
       if (await callLink('deleteExam', null, examRef(x))) $('linkMsg').innerText = '✅ ลบข้อสอบแล้ว';
+    }
+
+    async function removeExtra(i) {
+      const x = linkState.extras[i];
+      if (!confirm(`ลบข้อสอบ "${x.subject}" ชั้น ${x.level || '-'} ทั้ง ${x.count} ข้อ ใช่หรือไม่?\n\nคะแนนที่นักเรียนสอบไปแล้วจะยังอยู่ ลบได้ที่แท็บรายงานคะแนน`)) return;
+      if (await callLink('deleteExtraExam', null, { subject: x.subject, level: x.level })) $('linkMsg').innerText = `✅ ลบข้อสอบ "${x.subject}" แล้ว นักเรียนจะไม่เห็นอีก`;
     }
 
     // ---------- ตัวสร้างข้อสอบ ----------
@@ -2037,9 +2052,12 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     }
 
     // ================= ลบคะแนนสอบ =================
-    let reportRows = [], deleteQueue = [];
+    let reportRows = [], deleteQueue = [], loadedLinks = false;
 
-    function canDelete(r) { return !!r.row && linkState.catalog.some(c => sameText(c.subject, r.subj) || sameText(c.subject, r.full)); }
+    function canDelete(r) {
+      const is = name => sameText(name, r.subj) || sameText(name, r.full);
+      return !!r.row && loadedLinks && (linkState.catalog.some(c => is(c.subject)) || !linkState.others.some(is)); // วิชาที่ถูกลบไปแล้วก็ลบคะแนนได้
+    }
 
     function pickedRows() {
       return [...document.querySelectorAll('.del-pick:checked')].map(c => reportRows[c.dataset.i]);
@@ -2106,7 +2124,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
     $('delDialog').addEventListener('cancel', e => { if ($('delDialog').dataset.busy) e.preventDefault(); });
 
     // ================= เชื่อมข้อสอบกับระบบคะแนน =================
-    let linkState = { settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
+    let linkState = { extras: [], others: [], settings: [], subjects: [], sets: [], catalog: [], works: [], links: [] };
 
     async function callLink(action, link, extra) {
       const msg = document.getElementById('linkMsg');
@@ -2117,9 +2135,10 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       try {
         const res = await teacherPost({ action, link, ...extra });
         if (res.status !== 'success') throw new Error(res.message);
-        linkState = { settings: [], ...res };
+        linkState = { extras: [], others: [], settings: [], ...res };
         renderLinks();
         ['linkPanel', 'linkManage'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+        loadedLinks = true;
         renderExamHome();
         if (action === 'getLinkData' && allScoresCache.length) renderReport(); // รู้แล้วว่าวิชาไหนเป็นของครูคนนี้
         const r = res.result;
@@ -2127,7 +2146,7 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
           show(`✅ ระบบข้อสอบ: "${r.exam}" ชั้น ${r.level} บันทึกแล้ว ${r.inserted} ข้อ\n✅ ระบบคะแนน: งาน "${r.work}" เต็ม ${r.full} คะแนน เชื่อมแล้ว\n${r.open ? '🟢 เปิดให้นักเรียนสอบแล้ว' : '⏸️ ยังปิดอยู่ กด "เปิดสอบ" เมื่อพร้อม'}`, true);
           return true;
         }
-        if (action === 'setExamOpen' || action === 'deleteExam') { show('', true); return true; }
+        if (action === 'setExamOpen' || action === 'deleteExam' || action === 'deleteExtraExam') { show('', true); return true; }
         if (action === 'getLinkData' && !res.catalog.length) { show('⚠️ ยังไม่มีวิชาในระบบคะแนน กรุณาสร้างวิชาก่อน แล้วกด "โหลดวิชาใหม่"'); return true; }
         show(r ? `✅ ลงคะแนนแล้ว ${r.ok} คน` + (r.skipped ? `, ไม่ได้ลง ${r.skipped} คน (ดูเหตุผลที่ช่อง Sync ในแท็บ Scores ของชีตข้อสอบ)` : '')
           : action === 'deleteLink' ? '✅ ยกเลิกการเชื่อมแล้ว คะแนนที่ลงไปแล้วยังอยู่' : '', true);
