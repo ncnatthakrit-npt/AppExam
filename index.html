@@ -706,6 +706,37 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 
   </main>
 
+  <dialog id="tfDialog" aria-labelledby="tfTitle">
+    <h2 id="tfTitle">โอนคะแนนเข้าระบบคะแนน</h2>
+    <p id="tfExam" class="muted" style="margin:4px 0 16px;"></p>
+    <div id="tfForm" class="hidden">
+      <div class="form-group">
+        <label for="tfSubject">วิชาในระบบคะแนน</label>
+        <select id="tfSubject" onchange="renderTransfer('subject')"></select>
+      </div>
+      <div class="form-group">
+        <label for="tfWork">ให้คะแนนลงที่งาน</label>
+        <select id="tfWork" onchange="renderTransfer('work')"></select>
+      </div>
+      <div id="tfNewBox" class="grid">
+        <div class="form-group">
+          <label for="tfName">ชื่องานใหม่</label>
+          <input type="text" id="tfName" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label for="tfFull">คะแนนเต็มที่เก็บ</label>
+          <input type="number" id="tfFull" min="0" step="any">
+        </div>
+      </div>
+      <p id="tfCount" class="note" style="white-space:pre-line; margin:0 0 16px;"></p>
+    </div>
+    <p id="tfResult" role="status" style="white-space:pre-line; overflow-wrap:anywhere; margin:0 0 16px;"></p>
+    <div class="btn-group keep" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-text" onclick="if (!$('tfDialog').dataset.busy) $('tfDialog').close()">ปิด</button>
+      <button type="button" id="tfGo" class="btn i-send" onclick="runTransfer()">โอนคะแนน</button>
+    </div>
+  </dialog>
+
   <dialog id="delDialog" aria-labelledby="delTitle">
     <form onsubmit="event.preventDefault(); confirmDeleteScores();">
       <h2 id="delTitle">ยืนยันการลบคะแนน</h2>
@@ -1617,108 +1648,178 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
       return data;
     }
 
-    // เทียบสิ่งที่โอนกับข้อมูลที่เว็บระบบคะแนนใช้จริง
-    // w = [รหัส, ชื่อ, ชั้น, วิชา, งาน, คะแนน, ครู, คะแนนเต็ม]
-    function compareWithSite(written, site) {
-      const out = { done: [], toAdd: [], conflict: [], noSubject: new Set(), noStudent: [], newWorks: [] };
-      written.forEach(w => {
-        const sub = site.subjects.find(x => sameText(x.ClassLevel, w[2]) && sameText(x.Subject, w[3]) && sameText(x.TeacherName, w[6]));
-        if (!sub) { out.noSubject.add(`${w[3]} ชั้น ${w[2]} ครู ${w[6]}`); return; }
-        const stu = (site.students || []).find(x => sameText(x.StudentID, w[0]));
-        if (!stu) { out.noStudent.push(w[0]); return; }
-        const at = { classLevel: sub.ClassLevel, subject: sub.Subject, teacherName: sub.TeacherName };
-        const isWork = x => x.ClassLevel === at.classLevel && x.Subject === at.subject && x.TeacherName === at.teacherName && sameText(x.WorkName, w[4]);
-        const work = site.assignments.find(isWork);
-        if (!work && !out.newWorks.some(x => x.workName === w[4] && x.subject === at.subject && x.classLevel === at.classLevel)) out.newWorks.push({ ...at, workName: w[4], maxScore: String(w[7]) });
-        const full = (work && Number(work.MaxScore)) || w[7];
-        const item = { ...at, workName: work ? work.WorkName : w[4], score: Math.round(w[5] * full / w[7] * 100) / 100, id: stu.StudentID, name: stu.Name };
-        const old = site.scores.find(x => String(x.StudentID) === String(item.id) && x.Subject === at.subject && x.WorkName === item.workName && x.TeacherName === at.teacherName);
-        if (old && String(old.Score).trim() !== '') (work && Number(old.Score) === item.score ? out.done : work ? out.conflict : out.toAdd).push(item);
-        else out.toAdd.push(item);
+    // ---------- หน้าต่างโอนคะแนน: อ่านและบันทึกกับเว็บระบบคะแนนโดยตรง ----------
+    let tf = null; // { full, name, rows, site, subjects }
+
+    const levelMatch = (a, b) => sameText(a, b) || levelBase(a) === levelBase(b);
+
+    function transferExam(i) {
+      const x = myExams[i];
+      openTransfer(examSubjectOf(x.cat, x.name), x.cat.level);
+    }
+
+    function transferReport() {
+      const show = text => { $('reportMsg').style.color = 'var(--error)'; $('reportMsg').innerText = text; };
+      const mine = reportRows.filter(canDelete);
+      const exams = [...new Set(mine.map(r => r.full))];
+      const levels = [...new Set(mine.map(r => levelBase(r.level)))];
+      if (!exams.length) { show('⚠️ ไม่มีคะแนนของวิชาคุณในรายการที่แสดงอยู่'); return; }
+      if (exams.length > 1 || levels.length > 1) { show('⚠️ โอนได้ครั้งละ 1 ชุดข้อสอบและ 1 ระดับชั้น กรุณาเลือกระดับชั้น วิชา และงานด้านบนก่อน'); return; }
+      $('reportMsg').innerText = '';
+      openTransfer(exams[0], levels[0], new Set(mine.map(r => String(r.studentId).trim())));
+    }
+
+    async function openTransfer(full, level, ids) {
+      tf = { full, level, ids };
+      $('tfExam').innerText = `${full} · ชั้น ${level}`;
+      $('tfForm').classList.add('hidden');
+      $('tfResult').innerText = '';
+      $('tfGo').disabled = true;
+      $('tfGo').classList.remove('hidden');
+      $('tfDialog').showModal();
+      try {
+        const [scores, site] = await Promise.all([
+          api(GOOGLE_SCRIPT_URL + '?action=getScores&op=getScores').then(r => r.json()),
+          busy('กำลังอ่านข้อมูลระบบคะแนน...', () => scoreSite())
+        ]);
+        if (scores.status !== 'success') throw new Error(scores.message);
+        const seen = new Set();
+        tf.rows = scores.data.filter(r => sameText(r.subject, full) && levelMatch(r.classLevel, level) && (!ids || ids.has(String(r.studentId).trim())) &&
+          String(r.testType || EXAM_TYPE).trim() === EXAM_TYPE && Number(r.total) > 0 && !seen.has(String(r.studentId).trim()) && seen.add(String(r.studentId).trim()));
+        tf.site = site;
+        tf.subjects = site.subjects.filter(x => sameText(x.TeacherName, teacherSession.name));
+        if (!tf.rows.length) throw new Error('ยังไม่มีผลสอบของข้อสอบชุดนี้ให้โอน ต้องมีนักเรียนสอบและกดส่งก่อน');
+        if (!tf.subjects.length) throw new Error(`ไม่พบวิชาของ "${teacherSession.name}" ในระบบคะแนน กรุณาเพิ่มวิชาในระบบคะแนนก่อน`);
+
+        const m = full.match(/^(.*?)\s*\(([^()]+)\)$/);
+        tf.name = m ? m[2].trim() : '';
+        const guess = tf.subjects.findIndex(x => levelMatch(x.ClassLevel, level) && (sameText(x.Subject, full) || (m && sameText(x.Subject, m[1]))));
+        setOptions('tfSubject', [['เลือกวิชา', ''], ...tf.subjects.map((x, k) => [`${x.Subject} (ชั้น ${x.ClassLevel})`, k])]);
+        $('tfSubject').value = guess < 0 ? '' : guess;
+        $('tfName').value = 'ข้อสอบ: ' + (tf.name || full);
+        $('tfFull').value = '';
+        $('tfForm').classList.remove('hidden');
+        renderTransfer('subject');
+      } catch (err) { showTransfer('❌ ' + err.message); }
+    }
+
+    function showTransfer(text) {
+      $('tfResult').style.color = text.startsWith('✅') ? 'var(--success)' : 'var(--error)';
+      $('tfResult').innerText = text;
+    }
+
+    const transferSubject = () => tf.subjects[$('tfSubject').value];
+    const siteWorks = sub => tf.site.assignments.filter(w => w.ClassLevel === sub.ClassLevel && w.Subject === sub.Subject && w.TeacherName === sub.TeacherName);
+
+    function renderTransfer(changed) {
+      const sub = transferSubject();
+      if (changed === 'subject') {
+        const works = sub ? siteWorks(sub) : [];
+        setOptions('tfWork', [['➕ สร้างงานใหม่ตามชื่อข้อสอบ', ''], ...works.map(w => [`${w.WorkName} (เต็ม ${w.MaxScore || 10})`, w.WorkName])]);
+        const link = linkState.links.find(l => sameText(l[0], tf.full) && levelMatch(l[2], tf.level));
+        const known = works.find(w => (link && sameText(w.WorkName, link[4])) || sameText(w.WorkName, $('tfName').value));
+        if (known) $('tfWork').value = known.WorkName;
+      }
+      const isNew = $('tfWork').value === '';
+      $('tfNewBox').classList.toggle('hidden', !isNew);
+      if (isNew && !$('tfFull').value) {
+        const mine = myExams.find(x => sameText(examSubjectOf(x.cat, x.name), tf.full) && levelMatch(x.cat.level, tf.level));
+        $('tfFull').value = (mine && mine.work && mine.work.full) || Number(tf.rows[0].total);
+      }
+      if (sub) tf.match = matchStudents(sub);
+      $('tfCount').innerText = !sub ? `มีผลสอบ ${tf.rows.length} คน` : `มีผลสอบ ${tf.rows.length} คน พร้อมโอน ${tf.match.ready.length} คน` +
+        (tf.match.missing.length ? `\n⚠️ ไม่พบในระบบคะแนนชั้น ${sub.ClassLevel}: ${tf.match.missing.slice(0, 10).join(', ')}${tf.match.missing.length > 10 ? ' ...' : ''}` : '');
+      $('tfGo').disabled = !sub || !tf.match.ready.length;
+    }
+
+    function matchStudents(sub) {
+      const ready = [], missing = [];
+      tf.rows.forEach(r => {
+        const stu = (tf.site.students || []).find(x => sameText(x.StudentID, r.studentId) && sameText(x.ClassLevel, sub.ClassLevel));
+        if (stu) ready.push({ id: stu.StudentID, name: stu.Name, raw: Number(r.score) || 0, total: Number(r.total) }); else missing.push(String(r.studentId));
+      });
+      return { ready, missing };
+    }
+
+    // แบ่งเป็น ตรงแล้ว / ยังไม่มี / มีคะแนนอื่นอยู่
+    function diffScores(site, sub, workName, full) {
+      const out = { done: [], add: [], differ: [] };
+      tf.match.ready.forEach(x => {
+        const item = { ...x, score: Math.round(x.raw * full / x.total * 100) / 100 };
+        const old = site.scores.find(s => String(s.StudentID) === String(x.id) && s.Subject === sub.Subject && s.WorkName === workName && s.TeacherName === sub.TeacherName);
+        if (!old || String(old.Score ?? '').trim() === '') out.add.push(item);
+        else (Number(old.Score) === item.score ? out.done : out.differ).push(item);
       });
       return out;
     }
 
-    // ตรวจว่าเว็บระบบคะแนนเห็นงานและคะแนนแล้ว ถ้ายังไม่เห็น ส่งผ่านคำสั่งบันทึกของเว็บนั้นเอง
-    async function deliverToSite(r) {
-      if (!r.written.length) return '';
-      if (r.written[0].length < 8) return { count: 0, text: '\n❌ Apps Script ยังเป็นรุ่นก่อน กรุณาวาง ExamAppsScript.gs ล่าสุด แล้ว Deploy เป็นเวอร์ชันใหม่' };
+    async function runTransfer() {
+      const sub = transferSubject();
+      const isNew = $('tfWork').value === '';
+      let workName = isNew ? $('tfName').value.trim() : $('tfWork').value;
+      if (!workName) { showTransfer('⚠️ กรุณาตั้งชื่องาน'); return; }
+      if (isNew && !(Number($('tfFull').value) > 0)) { showTransfer('⚠️ กรุณาใส่คะแนนเต็ม'); return; }
+      const at = { classLevel: sub.ClassLevel, subject: sub.Subject, teacherName: sub.TeacherName };
+      const go = $('tfGo');
+      go.disabled = true;
+      $('tfResult').innerText = '';
+      $('tfDialog').dataset.busy = '1';
       try {
-        return await busy('กำลังตรวจและบันทึกในระบบคะแนน...', async () => {
-          let c = compareWithSite(r.written, await scoreSite());
-          if (c.toAdd.length || c.newWorks.length) { // เผื่อข้อมูลเพิ่งเขียน ยังอ่านไม่เจอ
-            await new Promise(ok => setTimeout(ok, 2500));
-            c = compareWithSite(r.written, await scoreSite());
+        const result = await busy('กำลังโอนคะแนน...', async () => {
+          const errors = [];
+          const send = async body => {
+            const text = await scoreSite(body);
+            try { const r = JSON.parse(text); if (r.status === 'error' || r.success === false) errors.push(r.message || r.error || text.slice(0, 120)); }
+            catch (e) { if (/<html/i.test(text)) errors.push('ระบบคะแนนตอบกลับผิดปกติ'); }
+          };
+          const find = () => siteWorks(sub).find(w => sameText(w.WorkName, workName));
+          tf.site = await scoreSite();
+          if (!find()) {
+            await send({ action: 'addAssignment', ...at, workName, maxScore: String($('tfFull').value) });
+            tf.site = await scoreSite();
+            if (!find()) throw new Error(`ระบบคะแนนไม่รับงานใหม่ "${workName}"${errors.length ? ': ' + errors[0] : ''}`);
           }
-          let send = c.toAdd;
-          if (c.conflict.length && confirm(`ในระบบคะแนนมีคะแนนของงานนี้อยู่แล้ว ${c.conflict.length} คน แต่ไม่ตรงกับผลสอบ ต้องการใช้ผลสอบแทนหรือไม่?\n\n` +
-            c.conflict.slice(0, 8).map(x => `${x.id} ${x.name} → ${x.score}`).join('\n') + (c.conflict.length > 8 ? '\n...' : ''))) send = send.concat(c.conflict);
+          const work = find(), full = Number(work.MaxScore) || 10;
+          workName = work.WorkName;
 
-          const pushed = send.length + c.newWorks.length > 0;
-          for (const w of c.newWorks) await scoreSite({ action: 'addAssignment', ...w });
+          // จำว่าข้อสอบนี้ลงงานไหน ครั้งต่อไปคะแนนจะเข้าเองหลังนักเรียนส่ง
+          let linkError = '';
+          try {
+            const res = await teacherPost({ action: 'saveLink', link: [tf.full, EXAM_TYPE, at.classLevel, at.subject, workName, at.teacherName] });
+            if (res.status !== 'success') linkError = res.message;
+          } catch (e) { linkError = e.message; }
+
+          tf.site = await scoreSite();
+          let d = diffScores(tf.site, sub, workName, full);
+          let list = d.add;
+          if (d.differ.length && confirm(`งาน "${workName}" มีคะแนนอื่นอยู่แล้ว ${d.differ.length} คน ต้องการใช้ผลสอบแทนหรือไม่?\n\n` +
+            d.differ.slice(0, 8).map(x => `${x.id} ${x.name} → ${x.score}`).join('\n') + (d.differ.length > 8 ? '\n...' : ''))) list = list.concat(d.differ);
           const groups = {};
-          send.forEach(x => {
-            const k = JSON.stringify([x.classLevel, x.subject, x.workName, x.teacherName, x.score]);
-            (groups[k] = groups[k] || { action: 'addGroupScores', classLevel: x.classLevel, subject: x.subject, workName: x.workName, score: String(x.score), teacherName: x.teacherName, students: [] }).students.push({ id: x.id, name: x.name });
-          });
-          for (const g of Object.values(groups)) await scoreSite(g);
-          if (pushed) c = compareWithSite(r.written, await scoreSite());
-
-          const where = [...new Set(c.done.map(x => `• ชั้น ${x.classLevel} · ${x.subject} · งาน "${x.workName}"`))].join('\n');
-          const notes = [];
-          if (c.noSubject.size) notes.push(`⚠️ ไม่พบวิชานี้ในระบบคะแนน กรุณาเพิ่มวิชาก่อนแล้วโอนใหม่: ${[...c.noSubject].join(', ')}`);
-          if (c.noStudent.length) notes.push(`⚠️ ไม่พบรหัสนักเรียนในระบบคะแนน ${c.noStudent.length} คน: ${c.noStudent.slice(0, 10).join(', ')}`);
-          if (c.conflict.length) notes.push(`⚠️ คงคะแนนเดิมไว้ ${c.conflict.length} คน`);
-          if (c.toAdd.length) notes.push(`⚠️ ส่งแล้วแต่ระบบคะแนนยังไม่แสดง ${c.toAdd.length} คน`);
-          if (pushed && c.done.length) notes.push(`ℹ️ ชีตที่ตั้งไว้น่าจะเป็นคนละไฟล์กับที่เว็บคะแนนใช้ คะแนนหลังสอบอาจยังไม่เข้าเอง ให้กดโอนทุกครั้งจนกว่าจะแก้ SCORE_SHEET_ID\nชีตที่ตั้งไว้ตอนนี้: ${r.sheetUrl}`);
-          return { count: c.done.length, text: (c.done.length ? `\n${where}\nกด "โหลดใหม่" ในระบบคะแนนเพื่อดู` : '') + (notes.length ? '\n' + notes.join('\n') : '') };
+          list.forEach(x => (groups[x.score] = groups[x.score] || []).push({ id: x.id, name: x.name }));
+          for (const [score, students] of Object.entries(groups)) await send({ action: 'addGroupScores', ...at, workName, score, students });
+          if (list.length) { tf.site = await scoreSite(); d = diffScores(tf.site, sub, workName, full); }
+          return { d, full, linkError, errors };
         });
-      } catch (e) { return { count: 0, text: `\n❌ ติดต่อเว็บระบบคะแนนไม่ได้: ${e.message}` }; }
+        const { d, full, linkError, errors } = result;
+        const total = tf.match.ready.length;
+        const notes = [];
+        if (d.add.length) notes.push(`⚠️ ส่งแล้วแต่ระบบคะแนนยังไม่แสดง ${d.add.length} คน`);
+        if (d.differ.length) notes.push(`⚠️ คงคะแนนเดิมไว้ ${d.differ.length} คน`);
+        if (tf.match.missing.length) notes.push(`⚠️ ไม่ได้โอน ${tf.match.missing.length} คน เพราะไม่พบรหัสในระบบคะแนนชั้นนี้`);
+        if (errors.length) notes.push(`❌ ระบบคะแนนแจ้งว่า: ${errors[0]}`);
+        if (linkError && d.done.length) notes.push(`ℹ️ โอนครั้งนี้เข้าแล้ว แต่ครั้งต่อไปอาจต้องกดโอนเอง (${linkError})`);
+        showTransfer(`${d.done.length ? '✅' : '❌'} ตรวจในระบบคะแนนแล้ว พบคะแนน ${d.done.length} จาก ${total} คน\nชั้น ${at.classLevel} · ${at.subject}\nงาน "${workName}" เต็ม ${full} คะแนน` +
+          (notes.length ? '\n\n' + notes.join('\n') : '') + (d.done.length ? '\n\nกด Ctrl + F5 ที่ระบบคะแนนก่อนพิมพ์รายงาน' : ''));
+        $('tfForm').classList.add('hidden');
+        go.classList.add('hidden');
+        callLink('getLinkData').then(fetchScoreReport);
+      } catch (err) {
+        showTransfer('❌ ' + err.message);
+        go.disabled = false;
+      } finally { delete $('tfDialog').dataset.busy; }
     }
-
-    async function transferScores(exams, show) {
-      try {
-        let res = await teacherPost({ action: 'transferScores', exams });
-        if (res.status !== 'success') throw new Error(res.message);
-        const first = res.result;
-        const edited = first.items.filter(x => x.edited);
-        if (edited.length && confirm(`โอนแล้ว ${first.ok} รายการ\n\nอีก ${edited.length} รายการมีคะแนนที่ครูกรอกหรือแก้เองอยู่ในระบบคะแนนแล้ว ต้องการโอนทับหรือไม่?\n\n` +
-          edited.slice(0, 8).map(x => `${x.studentId} ${x.name}`).join('\n') + (edited.length > 8 ? '\n...' : ''))) {
-          res = await teacherPost({ action: 'transferScores', force: true, exams });
-          if (res.status !== 'success') throw new Error(res.message);
-        }
-        const site = await deliverToSite(res.result);
-        linkState = { extras: [], others: [], settings: [], ...res };
-        renderLinks();
-        renderExamHome();
-        await fetchScoreReport();
-        const r = res.result;
-        if (!r.ok && !r.skipped) { show('⚠️ ยังไม่มีผลสอบของวิชาคุณให้โอน'); return; }
-        const reasons = r.items.slice(0, 10).map(x => `• ${x.studentId} ${x.name}: ${x.reason.replace(/^ERROR: /, '')}`);
-        show(`${r.ok ? `${site.count ? '✅' : '⚠️'} งานและคะแนนแสดงในระบบคะแนนแล้ว ${site.count} จาก ${r.ok} คน${site.text}` : ''}` +
-          (r.skipped ? `${r.ok ? '\n' : ''}⚠️ ไม่ได้โอน ${r.skipped} รายการ\n${reasons.join('\n')}${r.skipped > 10 ? '\n...' : ''}` : ''));
-      } catch (err) { show('❌ ' + err.message); }
-    }
-
-    function transferExam(i) {
-      const x = myExams[i];
-      const msg = $('linkMsg');
-      msg.innerText = '';
-      transferScores([{ subject: examSubjectOf(x.cat, x.name), level: x.cat.level }], text => {
-        msg.style.color = text.startsWith('✅') ? 'var(--success)' : 'var(--error)';
-        msg.innerText = text;
-      });
-    }
-
-    // โอนเฉพาะที่แสดงอยู่ในรายงาน ตามตัวกรองที่เลือก
-    function transferReport() {
-      const groups = {};
-      reportRows.filter(canDelete).forEach(r => (groups[r.full] = groups[r.full] || []).push(String(r.studentId)));
-      const exams = Object.entries(groups).map(([subject, studentIds]) => ({ subject, studentIds }));
-      const show = text => { $('reportMsg').style.color = text.startsWith('✅') ? 'var(--success)' : 'var(--error)'; $('reportMsg').innerText = text; };
-      if (!exams.length) { show('⚠️ ไม่มีคะแนนของวิชาคุณในรายการที่แสดงอยู่'); return; }
-      transferScores(exams, show);
-    }
+    $('tfDialog').addEventListener('close', () => renderBusy());
+    $('tfDialog').addEventListener('cancel', e => { if ($('tfDialog').dataset.busy) e.preventDefault(); });
 
     function syncText(r) {
       if (r.sync === undefined || /^ข้าม/.test(r.sync)) return '';
